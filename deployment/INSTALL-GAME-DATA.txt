@@ -1,0 +1,46 @@
+Warcraft Arena - local game installations
+
+1. Install your own Remastered copy of each game you want to play separately.
+2. Extract this package into its own folder. Keep the bundled DLLs and network
+   helper beside Warcraft Arena.exe.
+3. Start Warcraft Arena.exe and choose Warcraft I. It looks for registered installs and common game folders.
+   If needed, choose Scan or Browse to the game's main folder, x86 folder, or
+   x86/data folder. You do not need to copy the game.
+
+The selected location is saved in your Windows application-data directory under
+wcarena/War1Arena/installation.json. Required files are checked on each startup.
+If the installation moves or is incompatible, setup opens again.
+
+To choose another Warcraft I installation, open Options > Default Game
+Installation > Change Installation Folder inside Warcraft I.
+For an advanced installation override, set WAR1ARENA_DATA before starting Arena;
+it accepts the installation root or x86/data directory. An arena.json game
+arguments entry can also supply --data-dir. Configured game arguments override
+the environment; both override the saved location. The standalone war1arena.exe
+development checker is not included in this merged package.
+
+This build currently supports the remastered-content-v3 compatibility profile.
+Classic-only Warcraft: Orcs & Humans installations are not supported. The profile
+checks presentation-file readability and hashes simulation data. It identifies
+compatible content, not a purchase, Blizzard account entitlement or permission.
+Updates or modified files may require an updated compatibility profile.
+
+Multiplayer also requires a matching server content profile and simulation
+fingerprint. This package uses protocol 2: update the client, network helper and
+server/worker together. The host checks its installation before accepting
+players. A matching fingerprint does not prove purchase ownership.
+
+No original executable, artwork, music, maps, fonts, movies or game-data folders
+are supplied as separate files in this package. It does not download game content.
+Campaign animations are prepared automatically from your own installed movies
+on first use. The included FFmpeg decoder writes generated media to the per-user
+wcarena/War1Arena/campaign-media-v1 cache. No Python installation is needed.
+
+Online play uses the planned US East service and Google/Discord browser sign-in;
+it still requires the operator to configure and deploy those services. LAN and
+Direct Connect do not require an online account. They still require local data.
+
+This is a development package, not a release-clearance claim. The engine contains
+reverse-engineered behavior and extracted tables that require provenance and
+permission review before a public release. A player owning the game does not by
+itself grant permission to distribute the recreation or host its multiplayer.

@@ -1,0 +1,114 @@
+# Local builds and debug symbols
+/war1arena.exe
+/war1-network.exe
+/Warcraft Arena.exe
+/arena.json
+/arena-startup.log
+/warcraft-arena
+/war1-network
+/ffmpeg.exe
+/*.pdb
+/*.obj
+/savegame.json
+/campaign-progress.json
+/war2arena-settings.json
+/war2arena-quicksave.w2save
+*.w2save
+/Saves/
+.wca-save-*
+/dist/
+/target/
+/runtime/
+/server/runtime/
+/server/war1-service.exe
+/server/war1-service
+
+# Local credentials and service data
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+auth-oauth.json
+accounts.json
+ladder.json
+social.json
+tournaments.json
+*.sqlite
+*.sqlite3
+
+# Locally installed original game content (never commit the game or extracted assets)
+/Warcraft I Remastered/
+/assets/
+/data/
+*.grp
+*.vmp
+*.vcm
+*.ogg
+*.wav
+*.mp3
+*.flac
+*.blq
+*.webp
+*.gif
+*.png
+*.tif
+*.tiff
+*.dds
+
+# Local reverse-engineering projects, exports, and tools
+/analysis/
+/ghidra_scripts/
+/tools/
+/COMPLETION.md
+/REVERSE_ENGINEERING.md
+
+# Runtime DLLs are staged into deployment packages, not stored in source control
+*.dll
+*.exe
+*.exe~
+
+# Per-user data and editor files
+/preferences.json
+/war1-hotkeys.json
+/war2-hotkeys.json
+*.pdb
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Player recordings are runtime data, not deployment content.
+*.wca1
+*.wca2
+*.wca1.part
+*.wca2.part
+
+# Authored maps reference locally installed game content.
+*.wcamap
+*.pud
+.wcamap-*.part
+
+# Local verification helpers are not part of the deployed client.
+/maintenance/map_formats/
+
+# These seven rank emblems are required by the Arena ladder UI.
+!/assets/
+!/assets/ranks/
+/assets/ranks/*
+!/assets/ranks/*.png
+!/assets/ranks/ATTRIBUTION.md
+
+# Tournament placement medals used by player tournament histories.
+!/assets/tournaments/
+/assets/tournaments/*
+!/assets/tournaments/*.png
+!/assets/tournaments/ATTRIBUTION.md
+
+# Bundled preparation binaries and local parity executable are build artifacts.
+/runtime-python/
+/war1-parity-worker.exe
+__pycache__/
+*.pyc

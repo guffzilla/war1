@@ -1,0 +1,23 @@
+name: Source checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  services:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.2'
+          cache-dependency-path: server/go.sum
+      - run: go vet ./...
+        working-directory: server
+      - run: go test ./... -count=1 -timeout=120s
+        working-directory: server
+      - run: python -m unittest discover -s maintenance -p test_run_parity.py
+  # Installed-content integrations are run locally using maintenance/check.ps1.
+  # Original game files and native trace fixtures are never uploaded to CI.
