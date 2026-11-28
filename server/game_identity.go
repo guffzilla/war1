@@ -14,6 +14,8 @@ func canonicalGame(raw string) (string, error) {
 	switch raw {
 	case "", gameWarcraft1:
 		return gameWarcraft1, nil
+	case gameWarcraft2:
+		return gameWarcraft2, nil
 	default:
 		return "", errors.New("unknown Arena game")
 	}

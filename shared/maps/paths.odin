@@ -8,7 +8,7 @@ import sdl "vendor:sdl3"
 // User-created maps live outside both the installed game and the executable.
 // WCA_MAPS_DIR may point a server or portable installation at a shared root.
 Custom_Directory :: proc(game_id: string) -> string {
- if game_id != "warcraft1" { return "" }
+ if game_id != "warcraft1" && game_id != "warcraft2" { return "" }
  root: string
  if configured, ok := os.lookup_env("WCA_MAPS_DIR", context.temp_allocator); ok && configured != "" {
   root = configured

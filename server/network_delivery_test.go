@@ -132,19 +132,19 @@ func TestMatchmakingUsesCommonMapRegardlessOfCatalogOrder(t *testing.T) {
 	ids := []string{hashText("map-a"), hashText("map-b")}
 	pool := []rankedMapOption{}
 	for i, id := range ids {
-		pool = append(pool, rankedMapOption{ID: id, GameID: gameWarcraft1, Name: id, Index: i, MaxPlayers: 2, Seats: [8]int{0, 1}, Preview: mapPreview{Width: 64, Height: 64, Terrain: strings.Repeat("1", 4096)}})
+		pool = append(pool, rankedMapOption{ID: id, GameID: gameWarcraft2, Name: id, Index: i, MaxPlayers: 2, Seats: [8]int{0, 1}, Preview: mapPreview{Width: 64, Height: 64, Terrain: strings.Repeat("1", 4096)}})
 	}
 	for _, user := range []string{"alice", "bob"} {
 		available := ids
 		if user == "bob" {
 			available = ids[1:]
 		}
-		w := ladderCall(t, a.ladderEnqueue, "POST", "/", user, map[string]any{"game_id": gameWarcraft1, "mode": "1v1", "map_ids": available, "content_profile": "warcraft1-remastered-test", "simulation_id": strings.Repeat("a", 64)}, false)
+		w := ladderCall(t, a.ladderEnqueue, "POST", "/", user, map[string]any{"game_id": gameWarcraft2, "mode": "1v1", "map_ids": available, "content_profile": "warcraft2-remastered-pud-v1", "simulation_id": strings.Repeat("a", 64)}, false)
 		if w.Code != 200 {
 			t.Fatal(w.Body.String())
 		}
 	}
-	w := ladderCall(t, a.ladderClaim, "POST", "/", a.serviceKey, map[string]any{"game_id": gameWarcraft1, "server": "ranked", "url": "http://127.0.0.1:4283", "max_players": 2, "content_profile": "warcraft1-remastered-test", "simulation_id": strings.Repeat("a", 64), "maps": pool}, true)
+	w := ladderCall(t, a.ladderClaim, "POST", "/", a.serviceKey, map[string]any{"game_id": gameWarcraft2, "server": "ranked", "url": "http://127.0.0.1:4283", "max_players": 2, "content_profile": "warcraft2-remastered-pud-v1", "simulation_id": strings.Repeat("a", 64), "maps": pool}, true)
 	var result struct {
 		Status     string
 		Assignment ladderAssignment
@@ -167,11 +167,10 @@ func TestSnapshotDeadlineReleasesQueuedInput(t *testing.T) {
 	}
 }
 
-func TestReadyRequiresSelectedCustomMapContent(t *testing.T) {
+func TestReadyRequiresSelectedWarcraft2MapContent(t *testing.T) {
 	g := deliveryGame()
-	g.running, g.gameID = false, gameWarcraft1
-	g.settings.Map = 26
-	g.maps = []workerMap{{Index: 26, ID: hashText("selected-map")}}
+	g.running, g.gameID = false, gameWarcraft2
+	g.maps = []workerMap{{ID: hashText("selected-map")}}
 	for _, id := range []string{"", hashText("different-map")} {
 		w := ladderCall(t, g.changePlayer, "PATCH", "/", "session", map[string]any{"ready": true, "map_id": id}, false)
 		if w.Code != 409 || g.players[0].Ready {

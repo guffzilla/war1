@@ -6,10 +6,10 @@ import maps "../maps"
 
 @(test)
 group_move_and_paste_are_atomic :: proc(t: ^testing.T) {
- d:=maps.Document{width=16,height=16,game_id="warcraft1"}
+ d:=maps.Document{width=16,height=16,game_id="warcraft2"}
  defer delete(d.units)
  append(&d.units,maps.Entity{1,1,0,0,17},maps.Entity{2,1,0,1,23},maps.Entity{6,1,0,2,31})
- b:=Backend{game_id="warcraft1",kinds=[]Kind{{0,1,1,"Unit"}}}
+ b:=Backend{game_id="warcraft2",kinds=[]Kind{{0,1,1,"Unit"}}}
  group:=[]int{0,1}
  testing.expect(t,selection_move(b,&d,group,1,0),"Moving a group into its previous footprint should succeed")
  testing.expect(t,d.units[0].x==2 && d.units[1].x==3)
@@ -76,13 +76,30 @@ edit_history_preserves_saved_state_and_group_undo :: proc(t: ^testing.T) {
 }
 
 @(test)
-scenario_settings_undo_preserves_available_features_and_research :: proc(t: ^testing.T) {
- d:=maps.Document{}
+native_rule_undo_restores_absent_and_custom_sections :: proc(t: ^testing.T) {
+ d:=maps.Document{game_id=strings.clone("warcraft2")};defer maps.Destroy(&d)
+ changed:=Edit{rules=true,after_rules=make([]u8,4)};defer free_edit(&changed)
+ changed.after_rules[2]=17
+ apply_edit(&d,&changed,true)
+ testing.expect(t,len(maps.Native_Section(&d,"UDTA"))==4 && maps.Native_Section(&d,"UDTA")[2]==17)
+ // Updating from the section itself must copy before releasing owned bytes.
+ maps.Set_Native_Section(&d,"UDTA",maps.Native_Section(&d,"UDTA"))
+ testing.expect(t,maps.Native_Section(&d,"UDTA")[2]==17)
+ apply_edit(&d,&changed,false)
+ testing.expect(t,len(maps.Native_Section(&d,"UDTA"))==0,"Undo must restore the absence of a native override")
+ apply_edit(&d,&changed,true)
+ testing.expect(t,maps.Native_Section(&d,"UDTA")[2]==17,"Redo must restore custom properties")
+}
+
+@(test)
+scenario_settings_undo_preserves_independent_sections :: proc(t: ^testing.T) {
+ d:=maps.Document{game_id=strings.clone("warcraft2")};defer maps.Destroy(&d)
+ maps.Set_Native_Section(&d,"UDTA",[]u8{1,0})
  change:=Edit{settings=true,before_settings=capture_settings(&d)};defer free_edit(&change)
- d.warcraft1.present=true;d.warcraft1.allowed=7;d.warcraft1.upgrades[0][0]=2
+ maps.Set_Native_Section(&d,"UGRD",[]u8{1,0});maps.Set_Native_Section(&d,"ALOW",[]u8{4,5,6})
  change.after_settings=capture_settings(&d)
  apply_edit(&d,&change,false)
- testing.expect(t,!d.warcraft1.present && d.warcraft1.allowed==0 && d.warcraft1.upgrades[0][0]==0)
+ testing.expect(t,len(maps.Native_Section(&d,"UGRD"))==0 && len(maps.Native_Section(&d,"ALOW"))==0 && len(maps.Native_Section(&d,"UDTA"))==2)
  apply_edit(&d,&change,true)
- testing.expect(t,d.warcraft1.present && d.warcraft1.allowed==7 && d.warcraft1.upgrades[0][0]==2)
+ testing.expect(t,len(maps.Native_Section(&d,"UGRD"))==2 && maps.Native_Section(&d,"ALOW")[1]==5,"Redo must restore both technology sections without replacing unit properties")
 }

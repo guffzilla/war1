@@ -4,6 +4,7 @@ package main
 // malware signature scanning or an OS sandbox; the native loader is a second check.
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -62,6 +63,9 @@ func auditMap(data []byte, game, format string) error {
 	}
 	if len(data) == 0 || len(data) > maxTransferredMap {
 		return errors.New("map is empty or exceeds 8 MiB")
+	}
+	if format == ".pud" {
+		return auditPUD(data)
 	}
 	if !utf8.Valid(data) {
 		return errors.New("Arena map must contain valid UTF-8")
@@ -135,8 +139,35 @@ func auditMap(data []byte, game, format string) error {
 			}
 		}
 	}
-	if len(d.NativeChunks) != 0 {
+	if len(d.NativeChunks) > 128 || game != gameWarcraft2 && len(d.NativeChunks) > 0 {
 		return errors.New("invalid native map sections")
+	}
+	sections := map[string][]byte{}
+	total := 0
+	// Preserved terrain sections can predate an editor resize. Validate them
+	// against the preserved DIM, not the newly authored top-level dimensions.
+	nativeW, nativeH := d.Width, d.Height
+	for _, c := range d.NativeChunks {
+		if c.Tag == "DIM " && len(c.Data) == 4 {
+			nativeW = int(binary.LittleEndian.Uint16(c.Data))
+			nativeH = int(binary.LittleEndian.Uint16(c.Data[2:]))
+		}
+	}
+	if nativeW < 16 || nativeH < 16 || nativeW > 256 || nativeH > 256 {
+		return errors.New("invalid preserved map dimensions")
+	}
+	for _, c := range d.NativeChunks {
+		if _, ok := sections[c.Tag]; ok {
+			return errors.New("duplicate native map section")
+		}
+		total += len(c.Data)
+		if total > 4<<20 {
+			return errors.New("native map data exceeds 4 MiB")
+		}
+		if err := auditPUDSection(c.Tag, c.Data, nativeW, nativeH); err != nil {
+			return err
+		}
+		sections[c.Tag] = c.Data
 	}
 	if len(d.Warcraft1.Routes) > 65536 || d.Warcraft1.Present && game != gameWarcraft1 {
 		return errors.New("invalid Warcraft I scenario settings")
@@ -275,17 +306,112 @@ func auditJSONValue(d *json.Decoder, t reflect.Type, depth int, budget *int, fie
 	return nil
 }
 
+func auditPUD(data []byte) error {
+	if len(data) > 4<<20 {
+		return errors.New("PUD exceeds 4 MiB")
+	}
+	sections := map[string][]byte{}
+	for at := 0; at < len(data); {
+		if len(data)-at < 8 {
+			return errors.New("truncated PUD section header")
+		}
+		tag := string(data[at : at+4])
+		size := uint64(binary.LittleEndian.Uint32(data[at+4:]))
+		at += 8
+		if size > uint64(len(data)-at) {
+			return errors.New("truncated PUD section")
+		}
+		if _, ok := sections[tag]; ok || len(sections) >= 128 {
+			return errors.New("duplicate or excessive PUD sections")
+		}
+		sections[tag] = data[at : at+int(size)]
+		at += int(size)
+	}
+	dim := sections["DIM "]
+	if len(dim) != 4 {
+		return errors.New("missing PUD dimensions")
+	}
+	w, h := int(binary.LittleEndian.Uint16(dim)), int(binary.LittleEndian.Uint16(dim[2:]))
+	if w < 16 || h < 16 || w > 256 || h > 256 {
+		return errors.New("invalid PUD dimensions")
+	}
+	for tag, data := range sections {
+		if err := auditPUDSection(tag, data, w, h); err != nil {
+			return err
+		}
+	}
+	for _, tag := range []string{"TYPE", "VER ", "DIM ", "ERA ", "MTXM", "SQM ", "OILM", "REGM", "OWNR", "SIDE", "SGLD", "SLBR", "SOIL", "UNIT"} {
+		if _, ok := sections[tag]; !ok {
+			return fmt.Errorf("missing PUD section %q", tag)
+		}
+	}
+	return nil
+}
+
+func auditPUDSection(tag string, data []byte, w, h int) error {
+	n := len(data)
+	valid := false
+	switch tag {
+	case "TYPE":
+		valid = n == 16 && string(data[:8]) == "WAR2 MAP" && data[8] == 0
+	case "VER ":
+		valid = n == 2 && (binary.LittleEndian.Uint16(data) == 0x11 || binary.LittleEndian.Uint16(data) == 0x13)
+	case "DIM ":
+		valid = n == 4 && int(binary.LittleEndian.Uint16(data)) == w && int(binary.LittleEndian.Uint16(data[2:])) == h
+	case "ERA ", "ERAX":
+		valid = n == 2 && binary.LittleEndian.Uint16(data) < 4
+	case "DESC":
+		valid = n == 32
+	case "SIGN":
+		valid = n == 4
+	case "OWNR", "SIDE", "AIPL":
+		valid = n == 16
+	case "SGLD", "SLBR", "SOIL":
+		valid = n == 32
+	case "MTXM", "SQM ", "REGM":
+		valid = n == 2*w*h
+	case "OILM":
+		valid = n == w*h
+	case "ALOW":
+		valid = n == 384
+	case "UDTA", "UGRD":
+		expected := 5696
+		if tag == "UGRD" {
+			expected = 782
+		}
+		// Some original maps carry the extended, ignored UDTA tail. Retain it
+		// only with default rules; the game rejects extended custom-rule records.
+		valid = n == expected || tag == "UDTA" && n == 5950 && binary.LittleEndian.Uint16(data) != 0
+	case "UNIT":
+		valid = n%8 == 0 && n/8 <= 10000
+		if valid {
+			for at := 0; at < n; at += 8 {
+				if int(binary.LittleEndian.Uint16(data[at:])) >= w || int(binary.LittleEndian.Uint16(data[at+2:])) >= h || data[at+4] >= 127 || data[at+5] >= 16 {
+					valid = false
+					break
+				}
+			}
+		}
+	default:
+		return fmt.Errorf("unsupported native map section %q", tag)
+	}
+	if !valid {
+		return fmt.Errorf("invalid native map section %q", tag)
+	}
+	return nil
+}
+
 // Offline operator audit: use the identical policy as the network path,
 // without starting the native parser or contacting any server.
 func runMapAudit(args []string) error {
 	f := flag.NewFlagSet("audit-map", flag.ContinueOnError)
-	game := f.String("game", gameWarcraft1, "map game identifier")
+	game := f.String("game", gameWarcraft2, "warcraft1 or warcraft2")
 	path := f.String("map", "", "map file to audit")
 	if err := f.Parse(args); err != nil {
 		return err
 	}
 	if *path == "" || f.NArg() != 0 {
-		return errors.New("usage: audit-map -game warcraft1 -map <file>")
+		return errors.New("usage: audit-map -game warcraft1|warcraft2 -map <file>")
 	}
 	file, err := os.Open(*path)
 	if err != nil {

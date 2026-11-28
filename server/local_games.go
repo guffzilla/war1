@@ -49,10 +49,11 @@ func startLocalGameServices(ctx context.Context, secret, authURL, worker string)
 		ranked               bool
 	}{
 		{gameWarcraft1, "local-w1", "Local Warcraft I", "127.0.0.1:4291", false},
-
+		{gameWarcraft2, "local-w2", "Local Warcraft II", "127.0.0.1:4292", false},
 		{gameWarcraft1, "local-w1-2", "Warcraft I Room 2", "127.0.0.1:4295", false},
-
+		{gameWarcraft2, "local-w2-2", "Warcraft II Room 2", "127.0.0.1:4296", false},
 		{gameWarcraft1, "local-w1-ranked", "Local Warcraft I Ranked", "127.0.0.1:4293", true},
+		{gameWarcraft2, "local-w2-ranked", "Local Warcraft II Ranked", "127.0.0.1:4294", true},
 	} {
 		item := item
 		retry(item.id, func() error {

@@ -19,8 +19,8 @@ func TestRankedClaimRetryAndAuthRestartPreserveReservation(t *testing.T) {
 	a.sessions[digest("dave")] = authSession{User: "dave", Expires: time.Now().Add(time.Hour)}
 	a.ladderQueue = ladderQueue{entries: map[string]ladderQueueEntry{}, assigned: map[string]ladderAssignment{}}
 	id := hashText("wide-index-map")
-	pool := []rankedMapOption{{ID: id, GameID: gameWarcraft1, Name: "Map", Index: 300, Army: 1, Seats: [8]int{2, 6}, MaxPlayers: 2, Preview: mapPreview{Width: 64, Height: 64, Terrain: strings.Repeat("1", 4096)}}}
-	entry := map[string]any{"game_id": gameWarcraft1, "mode": "1v1", "content_profile": "warcraft1-remastered-test", "simulation_id": strings.Repeat("a", 64), "map_ids": []string{id}}
+	pool := []rankedMapOption{{ID: id, GameID: gameWarcraft2, Name: "Map", Index: 300, Army: 1, Seats: [8]int{2, 6}, MaxPlayers: 2, Preview: mapPreview{Width: 64, Height: 64, Terrain: strings.Repeat("1", 4096)}}}
+	entry := map[string]any{"game_id": gameWarcraft2, "mode": "1v1", "content_profile": "warcraft2-remastered-pud-v1", "simulation_id": strings.Repeat("a", 64), "map_ids": []string{id}}
 	enqueue := func() {
 		for _, user := range []string{"carol", "dave"} {
 			if w := ladderCall(t, a.ladderEnqueue, "POST", "/", user, entry, false); w.Code != 200 {
@@ -33,7 +33,7 @@ func TestRankedClaimRetryAndAuthRestartPreserveReservation(t *testing.T) {
 			t.Fatal(w.Body.String())
 		}
 	}
-	claim := map[string]any{"game_id": gameWarcraft1, "server": "single-gateway", "url": "http://127.0.0.1:4283", "content_profile": "warcraft1-remastered-test", "simulation_id": strings.Repeat("a", 64), "maps": pool}
+	claim := map[string]any{"game_id": gameWarcraft2, "server": "single-gateway", "url": "http://127.0.0.1:4283", "content_profile": "warcraft2-remastered-pud-v1", "simulation_id": strings.Repeat("a", 64), "maps": pool}
 	call := func() ladderAssignment {
 		w := ladderCall(t, a.ladderClaim, "POST", "/", a.serviceKey, claim, true)
 		var out struct {
@@ -88,7 +88,7 @@ func TestForfeitHistoryMatchesRankedLoss(t *testing.T) {
 	}
 }
 func TestHostedReplayDownloadAndTicketScope(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			a := testSocialService(t)
 			a.serviceKey = "replay-service-key-01234567890123456789"

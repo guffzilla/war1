@@ -16,7 +16,7 @@ func (a *authService) addSocialTestPlayers() error {
 	for _, entry := range []struct{ id, name, bio string }{
 		{"fixture:scout", "test_scout", "Simulated player for testing friend requests, profiles and chat."},
 		{"fixture:archer", "test_archer", "Simulated Warcraft I player. My stats are sample data."},
-		{"fixture:mage", "test_mage", "Simulated Warcraft I player. Whisper me to test a reply."},
+		{"fixture:mage", "test_mage", "Simulated Warcraft II player. Whisper me to test a reply."},
 	} {
 		if _, exists := a.socialUser(entry.name); exists {
 			return errors.New("a social test-player name is already in use")
@@ -41,7 +41,7 @@ func sampleSocialRecords(id string) []socialRecord {
 		base = 2050
 	}
 	var records []socialRecord
-	for g, game := range []string{gameWarcraft1} {
+	for g, game := range []string{gameWarcraft1, gameWarcraft2} {
 		for i, mode := range []string{"1v1", "2v2", "3v3", "4v4", "ffa"} {
 			mmr := base + g*70 - i*55
 			wins, losses := 12+i*2, 8+i

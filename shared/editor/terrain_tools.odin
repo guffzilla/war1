@@ -33,7 +33,8 @@ terrain_rectangle :: proc(d: ^maps.Document,a,z: [2]int,mirror: bool) -> [dynami
  return points
 }
 
-// Four-neighbor fill follows connected tiles in the same terrain class.
+// Four-neighbor fill treats Warcraft II's randomized variants as one CV4
+// group; Warcraft I uses its terrain flags. Roads and walls separate regions.
 terrain_flood :: proc(d: ^maps.Document,x,y: int,mirror: bool) -> [dynamic][2]int {
  points:=make([dynamic][2]int,0,0,context.temp_allocator)
  if x<0 || y<0 || x>=d.width || y>=d.height {return points}
@@ -47,7 +48,7 @@ terrain_flood :: proc(d: ^maps.Document,x,y: int,mirror: bool) -> [dynamic][2]in
    if xx<0 || yy<0 || xx>=d.width || yy>=d.height {continue}
    index:=yy*d.width+xx
    if seen[index] {continue};seen[index]=true
-   if d.flags[index]!=flags {continue}
+   if d.flags[index]!=flags || d.game_id=="warcraft2" && d.tiles[index]>>4!=tile>>4 {continue}
    append(&points,[2]int{xx,yy})
   }
  }

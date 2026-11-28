@@ -21,7 +21,7 @@ tournament_layout_preview :: proc(t:^testing.T) {
   account_busy=true;account_name="Fixture Host";tournament_open=true;tournament_count=8;tournament_team_selected=0;tournament_match_selected=0;tournament_name_len=0;tournament_focus=0
   for &event,i in tournament_items[:tournament_count] {
    ladder_copy(event.id[:],fmt.tprintf("event-%d",i));ladder_copy(event.name[:],"The Great Azeroth Championship - Team Division")
-   ladder_copy(event.game_id[:],"warcraft1");ladder_copy(event.mode[:],"3v3");ladder_copy(event.format[:],"single_elimination");ladder_copy(event.status[:],"registration_open" if i==0 else "in_progress");ladder_copy(event.organizer[:],"Fixture Host");event.can_manage=true
+   ladder_copy(event.game_id[:],"warcraft2");ladder_copy(event.mode[:],"3v3");ladder_copy(event.format[:],"single_elimination");ladder_copy(event.status[:],"registration_open" if i==0 else "in_progress");ladder_copy(event.organizer[:],"Fixture Host");event.can_manage=true
    event.entrant_count=8;event.match_count=14
    for &team,j in event.entrants[:event.entrant_count] {
     ladder_copy(team.id[:],fmt.tprintf("team-%d",j));ladder_copy(team.name[:],"Guardians of the Stormwind Keep");ladder_copy(team.league[:],"gold");team.tier=2;team.seed=j+1;team.capacity=3;team.member_count=3;team.checked_in=true

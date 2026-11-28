@@ -44,6 +44,43 @@ must not be copied into each row as independent proof. The streaming harness is
 [run_parity.py](maintenance/run_parity.py); the original-case matrix must be
 expanded into explicit row/state links before any row can be closed completely.
 
+## Warcraft II command entry points and current evidence
+
+Source of truth: [worker_orders.odin](games/warcraft2/worker_orders.odin). These
+are also Arena IDs. Dispatch is game-specific: W1 ID 14 is Cancel Wall, while W2
+ID 14 is Attack Ground. Keep the game identity with commands, matches and replays.
+
+| Arena ID | Command | Current evidence / material limits |
+|---|---|---|
+| 1 | Move | Ground point caches and tanker/transport routes have scoped native/worker checks. Other movers, group interactions and full scheduling remain open. |
+| 2 | Attack / attack-move | Targeted ground routes, acquisition and combat checks exist; all movement classes and interacting pursuit/death states are not closed. |
+| 3 | Stop | Tanker initial/walking/hold checkpoints have native comparisons. Other actors and full repeated-order state combinations remain open. |
+| 4 | Harvest | Ground gold/depot and oil entry/work/exit have scoped comparisons. Timber now compares 512 ordered searches and 48 arrived chopping sequences (68,688 updates): claims, work checkpoints, selected sound/RNG, terrain mutation and depot commitment. Ground movement/interruption scheduling, contested-worker sessions and broader multi-source/death/AI interactions remain open. |
+| 5 | Repair | 864 arrived updater sequences / 37,368 visits compare animation, work/credit/resources, cargo, facing, completion, target loss and queued Stop. New jobs use native target caches; worker cases cover both factions, two-worker credit/exhaustion and the normal-speed Stop checkpoint. Ground reservation/approach scheduling, broader order replacements, aggressor/owner/AI interactions and full sessions remain open. |
+| 6 | Build | Construction exits, cancellation and connected walls have native/worker checks; every structure/terrain/owner/death transition is not closed. |
+| 7 | Train | Card eligibility and worker production exist. Every original product, spawn blockage, cancellation and building-loss sequence needs acceptance. |
+| 8 | Research | Dependencies, resource gates and production exist with scoped native-derived checks; all upgrade lifecycles remain open. |
+| 9 | Cast Spell | [worker_spells.odin](games/warcraft2/worker_spells.odin) connects spell intentions. Every spell/target/expiry/stacking/death combination needs an indexed trace/session record. |
+| 10 | Return Cargo | Ground depot selection/containment and oil source-memory/dead-source/depletion cases have comparisons. Broader source switches and full death/list interactions remain open. |
+| 11 | Cancel Construction | Refund/reuse/exit checks exist; all simultaneous damage, owner and cancellation combinations remain open. |
+| 12 | Cancel Training | Production cancellation is implemented; original-session acceptance per producer/product remains open. |
+| 13 | Cancel Research | Research cancellation is implemented; complete prerequisites/refund/owner-loss acceptance remains open. |
+| 14 | Attack Ground | Native-derived/worker firing and area-damage checks exist; every weapon/terrain/visibility interaction is not closed. |
+| 15 | Patrol | Ground point routes, repeat legs and combat resumption have checks. Other movement classes and full scheduling remain open. |
+| 16 | Stand Ground | Card/worker behavior and acquisition checks exist; all unit/weapon/spell interactions remain open. |
+| 17 | Demolish | Unit/terrain demolition and wall-route opening have checks; full original death/rubble/list/chain-effect behavior remains open. |
+| 18 | Board Transport | Original boarding gates, hidden cargo and worker integrations exist. Complete multi-actor/shore/death scheduling remains open. |
+| 19 | Unload Transport | Six-slot exits, coastline routes, blocked exits and cargo privacy have checks. Every terrain/cargo/death/owner case is not closed. |
+
+Native evidence entry points include the `maintenance/war2_point_waypoints`,
+`war2_attack_routes`, `war2_target_waypoints`, `war2_patrol`, `war2_depots`,
+`war2_harvest_routes`, `war2_mine_entry`, `war2_depot_work`, `war2_oil_work`,
+`war2_oil_memory`, `war2_oil_lifecycle`, `war2_tanker_steps`, `war2_tanker_queue`, `war2_lumber`, `war2_repair`
+and `war2_transport*` checkers. Their fixtures and capture limits are documented in
+[maintenance/README.md](maintenance/README.md). `server/*_integration_test.go`
+contains the corresponding actual-worker scenarios; test counts are not a parity
+percentage.
+
 ## Cross-command and presentation acceptance
 
 | Area | Required original comparison before closure |
@@ -51,8 +88,10 @@ expanded into explicit row/state links before any row can be closed completely.
 | Shared scheduler | Same-tick admission ordering, animation checkpoints, movement reservations, target changes, cooldowns and script modifiers across command replacements |
 | Economy and death | Multiple actors at one source/depot, depletion, source changes, death during entry/work/exit, owner-list cleanup and surviving cargo/army state |
 | AI | Job selection, strategic orders, acquisition/retaliation, interruptions, queues and mission scripts over complete sessions |
+| Maps | Each terrain/tileset, owner/start rules, occupancy, legal sizes, authored-map round trips and legacy PUD behavior where supported |
 | Fog and vision | Original visibility/sight changes, edge masks, minimap colors, hidden units, temporary/shared vision and death of the last vision source |
 | Selection and HUD | Click/box/Shift/groups, building/mine outlines, portraits, abilities, production progress, tooltips, hotkeys, fonts and menu layering |
+| Audio | W2 normal selection has 14,848 original callback/RNG cases, 468 building/ownership states and 198 decoded bank/sample combinations. Original annoyed-click sequences, full channel allocation/mixing/spatial behavior and integrated-session interruption still require acceptance. |
 | Menus and campaigns | Startup/intro, main/custom/campaign menus, unlock/save progression, briefing animation/scrolling/objectives/audio, loading, quitting and end screens |
 | Persistence and replay | Save/reload at each transition, legacy migrations, deterministic replays, seek/speed controls and corrupt/incompatible input rejection |
 | Platform/distribution | Independent fresh installation/content discovery, repeated engine/editor switching, window/input/loading behavior and native Linux/macOS acceptance |

@@ -5,11 +5,11 @@ import maps "../maps"
 
 @(test)
 area_paste_is_atomic_and_undoable :: proc(t: ^testing.T) {
- d:=maps.Document{game_id="warcraft1",width=16,height=16,tiles=make([]u16,256),flags=make([]u16,256),wall_owners=make([]u8,256)}
+ d:=maps.Document{game_id="warcraft2",width=16,height=16,tiles=make([]u16,256),flags=make([]u16,256),wall_owners=make([]u8,256)}
  defer {delete(d.tiles);delete(d.flags);delete(d.wall_owners);delete(d.units)}
  d.tiles[0]=17;d.wall_owners[0]=3
  append(&d.units,maps.Entity{1,1,0,0,42},maps.Entity{9,9,0,1,99})
- b:=Backend{game_id="warcraft1",kinds=[]Kind{{0,2,2,"Building"}}}
+ b:=Backend{game_id="warcraft2",kinds=[]Kind{{0,2,2,"Building"}}}
  partial,error:=copy_region(b,&d,{2,2},{3,3});defer free_region(&partial)
  testing.expect(t,error!="","Copy must reject an area cutting through a building")
  region,copy_error:=copy_region(b,&d,{0,0},{3,3});if !testing.expect(t,copy_error=="",copy_error) {return};defer free_region(&region)

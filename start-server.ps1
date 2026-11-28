@@ -10,7 +10,7 @@ param(
     [string]$Advertise = '',
     [string]$Discovery = '',
     [string]$OAuthConfig = '',
-    [ValidateSet('warcraft1')][string]$Game = 'warcraft1',
+    [ValidateSet('warcraft1','warcraft2')][string]$Game = 'warcraft1',
     [switch]$Ranked,
     [switch]$SocialTestPlayers,
     [string]$PublicUrl = ''

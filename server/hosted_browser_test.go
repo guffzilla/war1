@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-func TestHostedBrowserCreateAndDirectJoinWarcraftI(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+func TestHostedBrowserCreateAndDirectJoinBothGames(t *testing.T) {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			a := testSocialService(t)
 			a.serviceKey = "service-secret-01234567890123456789"

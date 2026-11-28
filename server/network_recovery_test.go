@@ -15,7 +15,7 @@ func recoveryGame(game string) *gameService {
 	return &gameService{ctx: context.Background(), id: "recovery-test", gameID: game, contentProfile: "remastered-content-v3", simulationID: strings.Repeat("a", 64), winnerTeam: -1}
 }
 func TestCasualLANRejoinUsesPrivateCredentialAndRotatesSession(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			g := recoveryGame(game)
 			gateway := httptest.NewServer(g.handler())
@@ -59,7 +59,7 @@ func TestCasualLANRejoinUsesPrivateCredentialAndRotatesSession(t *testing.T) {
 	}
 }
 func TestCasualHostedRejoinUsesFreshAccountTicket(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			a := testSocialService(t)
 			a.serviceKey = "rejoin-service-secret-0123456789012345"
@@ -94,6 +94,28 @@ func TestCasualHostedRejoinUsesFreshAccountTicket(t *testing.T) {
 				t.Fatal("expired grace period accepted")
 			}
 		})
+	}
+}
+func TestListingUsesArmyModeAndRankedAccessPolicy(t *testing.T) {
+	g := recoveryGame(gameWarcraft2)
+	g.maps = []workerMap{{Slots: [8]bool{true, true}, StartSlots: [8]bool{true, true, true, true, true, true, true, true}}}
+	g.players[0] = player{Occupied: true}
+	g.players[1] = player{Occupied: true}
+	g.settings.Army = 1
+	row := g.listing("http://127.0.0.1:4283")
+	if row.PlayerCapacity != 8 || !row.CanJoin {
+		t.Fatal("worker-mode capacity wrong", row)
+	}
+	g.settings.Army = 0
+	row = g.listing("")
+	if row.PlayerCapacity != 2 || row.CanJoin {
+		t.Fatal("map-army capacity wrong", row)
+	}
+	g.ranked = true
+	g.running = true
+	row = g.listing("")
+	if row.CanJoin || row.CanObserve || !row.Ranked {
+		t.Fatal("ranked listing advertises unsupported access", row)
 	}
 }
 func TestExecutionReceiptsPersistUntilAcknowledgedAndBoundBacklog(t *testing.T) {
@@ -178,7 +200,7 @@ func TestRankedHeartbeatExpiryVoidsAndReleasesAllPlayers(t *testing.T) {
 
 func TestAuthRestartRestoresLiveMatchLease(t *testing.T) {
 	a := testSocialService(t)
-	match := ladderMatch{ID: "surviving-match", GameID: gameWarcraft1, Server: "ranked", URL: "http://127.0.0.1:4283", Players: [2]string{"alice", "bob"}, MapID: hashText("map"), MapName: "Custom map"}
+	match := ladderMatch{ID: "surviving-match", GameID: gameWarcraft2, Server: "ranked", URL: "http://127.0.0.1:4283", Players: [2]string{"alice", "bob"}, MapID: hashText("map"), MapName: "Custom map"}
 	if err := a.ladder.register(match); err != nil {
 		t.Fatal(err)
 	}

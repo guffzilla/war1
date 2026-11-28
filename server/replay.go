@@ -73,6 +73,9 @@ func finishReplayRecordings() {
 }
 
 func replayExtension(game string) string {
+	if game == gameWarcraft2 {
+		return ".wca2"
+	}
 	return ".wca1"
 }
 func defaultReplayDirectory() string {
@@ -306,7 +309,7 @@ func readReplayHeader(file *os.File) (replayHeader, error) {
 	if _, err := io.ReadFull(file, data); err != nil {
 		return header, err
 	}
-	if json.Unmarshal(data, &header) != nil || header.Version != 1 || !validContent(header.ContentProfile, header.SimulationID) || header.GameID != gameWarcraft1 {
+	if json.Unmarshal(data, &header) != nil || header.Version != 1 || !validContent(header.ContentProfile, header.SimulationID) || (header.GameID != gameWarcraft1 && header.GameID != gameWarcraft2) {
 		return header, errors.New("unsupported or invalid replay header")
 	}
 	var lobby struct {

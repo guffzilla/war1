@@ -4,7 +4,14 @@ Current assessment: **2026-11-05**. See [project status](../PROJECT_STATUS.md) a
 
 ## Current implementation
 
-Gateways now record shareable `.wca1` replay files. The client has
+Both engines use a game-identified authoritative gateway and an Odin worker,
+with Server, Direct Connect, LAN, eight player seats, observers, map publishing,
+reconnect and ranked result paths. Real worker checks cover both games; this is
+not a build-only backend. Warcraft II still lacks some original controls and
+simulation transitions. The two formerly failing opt-in local restart harnesses now pass.
+See [AUDIT.md](../AUDIT.md) and the [multiplayer architecture](../MULTIPLAYER_ARCHITECTURE.md).
+
+Gateways now record shareable `.wca1` / `.wca2` replay files. Both clients have
 offline playback controls; see [replay files and controls](../REPLAYS.md).
 
 The primary services share one Go binary (which also provides directory, local-server and map-audit operations):
@@ -41,7 +48,7 @@ Outputs:
 
 - `dist/war1-service.exe`: Auth or Game gateway, chosen by its first argument.
 - `war1arena.exe --server-worker`: standalone W1 compatibility worker.
-- `Warcraft Arena.exe --server-worker --worker-game=warcraft1`:
+- `Warcraft Arena.exe --server-worker --worker-game=warcraft1|warcraft2`:
   unified worker used by `start-server.ps1`; built separately by `build-arena.ps1`.
 - `war1-network.exe`: windowless desktop networking helper, placed beside the game and included by `package.ps1`.
 
@@ -52,6 +59,11 @@ selected maps and finalized replay data; it does not provide installed graphics,
 audio or the rest of the game installation.
 
 Protocol 2 adds a startup worker probe (`info`) before the gateway listens or advertises on LAN. Missing/incompatible server content now fails service startup instead of failing only after players ready up. Worker replies, `/health` and lobby state include `content_profile` and `simulation_id`. The latter is the canonical fingerprint of the simulation manifest described in [content/README.md](../content/README.md). Match startup checks the newly spawned worker against the probed identity too. Ship/update the desktop, helper, gateway and worker together; protocol 1 builds cannot join.
+
+As updated on 2026-11-06, the W2 worker seeds its identity with
+`warcraft2-arena-simulation-12`, then hashes its installed/generated simulation
+inputs. Older revision-3/9/11 notes are historical. Desktop clients and authoritative
+workers must be rebuilt and updated together when those rules change.
 
 This is a compatibility check, not entitlement verification. The server operator's use of original content, the recovered executable tables compiled into the worker, and public multiplayer hosting require their own provenance/permission review. See [SOURCE-PROVENANCE.md](../SOURCE-PROVENANCE.md). No ownership API or publisher authorization has been established by this implementation.
 
@@ -165,7 +177,7 @@ Account tokens are accepted only by Auth. A Game instance redeems a join ticket 
 | GET | `/v1/events` | Same state over SSE every 100 ms; authenticate using header |
 | PATCH | `/v1/player` | `{"race":0,"team":0,"ready":true}` for the caller only |
 | PATCH | `/v1/settings` | Host only; complete settings object below |
-| POST | `/v1/start` | Host only; requires 2â€“8 ready players on at least two teams |
+| POST | `/v1/start` | Host only; requires 2–8 ready players on at least two teams |
 | POST | `/v1/commands` | `{"orders":[{"command":1,"entity":42,"x":20,"y":22}]}` |
 | POST | `/v1/chat` | `{"text":"Hello","allies":false}`; allies chat is filtered on the server |
 | POST | `/v1/leave` | Surrenders only this player during an active match; remaining players continue |
@@ -176,7 +188,7 @@ Settings:
 {"map_index":5,"speed":5,"resources":0,"army":0,"seed":1,"shared_vision":true}
 ```
 
-Map indices are 5â€“25 (the 21 named custom maps), speed 0â€“6, resources/army 0â€“2, faction 0â€“1, and team 0â€“7. Setting/faction/team/membership changes invalidate readiness. The first member is lobby host; the host is a settings/start role only and cannot supply simulation results. All players, including the host, must mark themselves ready.
+Map indices are 5–25 (the 21 named custom maps), speed 0–6, resources/army 0–2, faction 0–1, and team 0–7. Setting/faction/team/membership changes invalidate readiness. The first member is lobby host; the host is a settings/start role only and cannot supply simulation results. All players, including the host, must mark themselves ready.
 
 The helper compares content identities before requesting a join ticket. The gateway independently rejects absent/mismatched declarations before redeeming a ticket or allocating a slot. These client declarations are compatibility metadata, not proof of installed files, purchase, or Blizzard entitlement; a modified client can forge them. Authentication and server-authoritative order validation remain separate concerns.
 
@@ -185,6 +197,10 @@ player surrenders; other players continue. The server does not stall each tick
 waiting for client readiness. One game gateway currently manages one lobby/match at a time. Once everyone leaves or expired memberships are removed, it resets for another match.
 
 ### Orders and authority
+
+Each command references a server entity ID. Clients never send a slot, tick, resource balance, health, hit, or position update. The gateway binds the issuing slot from its match session and queues at most 96 individual orders. W1 applies them in arrival order; W2 visits slots from 7 down to 0, preserving order within each sender. Batch size is 1–12. A queued response is **not** an acceptance: check `acks` for the worker's decision and tick. Execution receipts remain until acknowledged by the helper through `acks_through`.
+A 512-order unacknowledged backlog limit rejects new input instead of discarding
+outcomes. The separate 128-request receipt cache handles retry deduplication.
 
 | ID | Command | ID | Command |
 |---|---|---|---|
@@ -197,6 +213,14 @@ waiting for client readiness. One game gateway currently manages one lobby/match
 | 7 | Train | 15 | Wall Approach |
 | 8 | Research | | |
 
+The table above is the W1 intention set. W2 handles IDs 1–13 with game-specific
+argument/flag validation: 11 cancels an owned unfinished structure, refunding
+75% of gold/lumber/oil and releasing its builder. Completed/foreign/dead entities
+and repeated cancellations are rejected. W2 wall kinds 103/104 travel through
+ordinary Build (6). W2's higher intentions are game-specific:
+
+| ID | W2 command | Arguments |
+|---|---|---|
 | 14 | Attack Ground | Tile x/y; argument zero |
 | 15 | Patrol | Tile x/y; argument zero |
 | 16 | Stand Ground | Argument zero |
@@ -204,7 +228,19 @@ waiting for client readiness. One game gateway currently manages one lobby/match
 | 18 | Board Transport | Visible owned carrier entity ID in argument |
 | 19 | Unload | Argument zero: explored coast x/y; nonzero: this carrier's loaded passenger ID |
 
+All these commands require zero flags. Boarding checks ownership, mobile ground
+movement, six-slot capacity and reachable shore/ground approaches. Loaded units
+cannot issue map commands. Individual unloading validates manifest membership and
+carrier readiness, without probing an arbitrary target's visibility. Move (1)
+also docks transports through native shore movement class 3. Stop cancels pending
+boarding/docking/unloading. Unload All uses original reverse-slot order and the
+region-limited native exit search. Exact original path/scheduler parity is not
+established by this integration. See `games/warcraft2/worker_orders.odin`,
+`transport.odin`, `transport_exit.odin` and `worker_spells.odin`.
+
 Optional fields: `flags` (default 0), `argument` (default 0), `x`, `y`. Existing command-specific meanings and validation come from `Net_Command_Kind`, `net_command_valid` and `net_apply_command` in `multiplayer.odin`; actor-building flag is 2, target-building flag is 1. There is no client-controlled actor owner field in the public request.
+
+The Odin worker advances the existing original speed intervals and simulation callbacks, independent of client state. Snapshots are produced at approximately 20 Hz; SSE delivery remains 10 Hz. Ordinary large JSON responses support gzip compression. `tick` is the latest server tick, while `view_tick` identifies the snapshot's tick. Each view contains only its player's resources, fog/current vision, last-observed terrain, own non-contained units and currently visible entities. W2 transport manifests and passenger HP/kinds are included only for the owner and full-map observers; loaded passengers are absent from map entities and vision sources. Hidden enemy positions, orders, resources and cargo are not included. `winner_team` is -1 until match completion determines a surviving team.
 
 ## Remaining integration and deployment work
 
@@ -212,12 +248,17 @@ Optional fields: `flags` (default 0), `argument` (default 0), `x`, `y`. Existing
   see current dated results in [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 - Real multi-client/multi-machine acceptance, live OAuth/keyrings, WAN/load and
   long-session testing. Current installed-worker tests do not replace these.
+- Complete original W2 command/group behavior and integrated simulation timing;
+  exact presentation/audio parity across snapshots remains open for both games.
 - Production storage, account administration, automatic match process allocation,
   retention, supervision and operational monitoring. Directory listing,
   reconnect and ranked result recovery exist already.
+- Merged client packaging/W2 content preparation, native platform acceptance and
+  an independently packaged worker without client SDL linkage.
 
 Public deployment was not verified by this audit. This backend does not establish
 full gameplay or presentation parity.
+
 
 ## Shared Arena account sessions
 
@@ -256,6 +297,13 @@ and `account_logout` expose the shared account flow to either frontend.
 `login`/`profile` operations remain available. Account sign-in is independent
 of owning/launching either game's assets and never gates offline or LAN play.
 
+The launcher restores the account at startup and after a game closes. Warcraft I
+restores it on entering Multiplayer and offers Join US East for a signed-in
+player. Warcraft II's initial multiplayer client also uses this account API.
+Leaderboards, server-committed ranked results, overall/per-map records and
+remote replay history downloads are implemented; see [RANKED_LADDER.md](../RANKED_LADDER.md)
+and [REPLAYS.md](../REPLAYS.md).
+
 Live provider OAuth and actual credential-store behavior were not verified.
 Installed-worker multiplayer integrations were run; see the dated audit. Cross-platform
 Go builds establish compilation only. Native launcher/client builds, platform
@@ -264,3 +312,12 @@ still need work on macOS and Linux. Production DNS, HTTPS, provider credentials
 and service deployment remain required.
 
 ## Custom maps and validation
+
+Casual lobby hosts can upload `.wcamap` for W1 or `.wcamap`/`.pud` for W2.
+Selected-map downloads are session-scoped and content-hashed. The helper handles
+missing maps on join and map switches, including observers. Strict Go structural
+auditing occurs before native parsing, including for cached/local matches; fresh
+received maps also pass a separate real-loader worker before atomic promotion.
+The worker has crash separation and a timeout, not an OS security sandbox.
+See [MAP_SECURITY.md](../MAP_SECURITY.md), [MAP_COMPATIBILITY.md](../MAP_COMPATIBILITY.md)
+and [MULTIPLAYER_LOBBIES.md](../MULTIPLAYER_LOBBIES.md).

@@ -113,7 +113,7 @@ type ladderStore struct {
 }
 
 func ladderKey(game, user string) string { return game + ":" + user }
-func ladderGame(game string) bool        { return game == gameWarcraft1 }
+func ladderGame(game string) bool        { return game == gameWarcraft1 || game == gameWarcraft2 }
 func newLadderStore(path string) (*ladderStore, error) {
 	s := &ladderStore{path: path, data: ladderData{Version: 1, Standings: map[string]ladderStanding{}, Matches: map[string]ladderMatch{}}}
 	b, err := os.ReadFile(path)
@@ -131,13 +131,13 @@ func newLadderStore(path string) (*ladderStore, error) {
 	}
 	for key, v := range s.data.Standings {
 		mode, _, valid := ladderMode(v.Mode)
-		if !valid || (!ladderGame(v.GameID) && v.GameID != gameWarcraft2) || v.UserID == "" || key != ladderModeKey(v.GameID, mode, v.UserID) || v.MMR < 0 || v.Games < 0 || v.Wins < 0 || v.Losses < 0 || v.Draws < 0 || v.Wins+v.Losses+v.Draws != v.Games {
+		if !valid || !ladderGame(v.GameID) || v.UserID == "" || key != ladderModeKey(v.GameID, mode, v.UserID) || v.MMR < 0 || v.Games < 0 || v.Wins < 0 || v.Losses < 0 || v.Draws < 0 || v.Wins+v.Losses+v.Draws != v.Games {
 			return nil, errors.New("invalid ladder standing")
 		}
 	}
 	for key, v := range s.data.MapStandings {
 		mode, _, ok := ladderMode(v.Mode)
-		if !ok || !validMapID(v.MapID) || (!ladderGame(v.GameID) && v.GameID != gameWarcraft2) || v.UserID == "" || key != ladderMapKey(v.GameID, mode, v.MapID, v.UserID) || v.MMR < 0 || v.Games < 0 || v.Wins < 0 || v.Losses < 0 || v.Draws < 0 || v.Wins+v.Losses+v.Draws != v.Games {
+		if !ok || !validMapID(v.MapID) || !ladderGame(v.GameID) || v.UserID == "" || key != ladderMapKey(v.GameID, mode, v.MapID, v.UserID) || v.MMR < 0 || v.Games < 0 || v.Wins < 0 || v.Losses < 0 || v.Draws < 0 || v.Wins+v.Losses+v.Draws != v.Games {
 			return nil, errors.New("invalid map ladder standing")
 		}
 	}
@@ -199,7 +199,7 @@ func (s *ladderStore) history(user string, limit int) []ladderMatch {
 	defer s.mu.Unlock()
 	out := make([]ladderMatch, 0)
 	for _, match := range s.data.Matches {
-		if !ladderGame(match.GameID) || !match.Finished || match.Winner == -2 {
+		if !match.Finished || match.Winner == -2 {
 			continue
 		}
 		participated := match.Players[0] == user || match.Players[1] == user

@@ -40,9 +40,29 @@ or victory calculations. The lobby host can also be an observer.
   forces. Disconnected players time out after 45 seconds. Remaining players
   continue, and host controls pass to another participant.
 
+The Warcraft II client projects authoritative views without advancing its local
+simulation. It supports single-click/box/Shift selection, control groups, owned Move/Attack/Stop, worker
+repair/harvest/return, both building pages, production/research/cancellation and
+spell-target input. The worker independently validates these intentions.
+General transport remains a gap. Construction cancellation is connected through
+the unfinished-building Cancel button, editable Cancel hotkey and intention 11;
+75% resource refunds, ownership, duplicate rejection and site reuse are checked.
+Wall kinds 103/104
+use the ordinary Build path; native connected-wall/terrain behavior is unverified.
+W2 Enter opens chat; Tab switches Everyone/Allies for players. Observers cannot
+send or receive allied chat. Keyboard and gateway audience tests cover these
+controls. W2 host resource choices now include Map Default, Random, Low, Medium
+and High, with One Worker minimums and deterministic random presets checked
+through the actual worker.
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the complete current distinction.
+
+Warcraft II listing capacity follows the selected army mode: Map Default uses
+preplaced army slots, and One Worker uses start locations. This is the same
+slot policy enforced by joining and readiness.
+
 ## Services and deployment
 
-The new `directory` service combines registered gateways for Warcraft I.
+The new `directory` service combines registered gateways for both games.
 This implementation advertises existing gateway processes; it does **not**
 allocate a new cloud match process when a player requests hosting.
 
@@ -50,6 +70,9 @@ allocate a new cloud match process when a player requests hosting.
   Set `WRA_DIRECTORY_KEY` to a secret of at least 32 characters.
 - A game gateway registers with `-directory <directory-origin>` and
   `-public-url <gateway-origin>`, using the same `WRA_DIRECTORY_KEY`.
+- Each gateway runs one game/match. Run separate gateways with
+  `-game warcraft1` or `-game warcraft2`, distinct origins/listeners and the
+  unified `Warcraft Arena.exe` as `-worker` for Warcraft II.
 - Gateways refresh their listing every ten seconds. Listings expire after
   thirty-five seconds without a refresh, so stopped gateways disappear.
 - Clients use `WRA_SERVER_URL` for the directory origin and `WRA_AUTH_URL` for
@@ -63,11 +86,12 @@ allocate a new cloud match process when a player requests hosting.
 
 ## HTTP additions
 
-Shareable `.wca1` recordings and playback controls are described in
+Shareable `.wca1` / `.wca2` recordings and playback controls are described in
 [REPLAYS.md](REPLAYS.md). Their playback clock does not change live match timing.
 
 | Endpoint | Meaning |
 |---|---|
+| `GET /v1/games?game_id=warcraft1` | Directory list; use `warcraft2` for the other engine |
 | `POST /internal/games` | Gateway lease registration, requiring `X-Directory-Key` |
 | `POST /v1/join` with `role: "observer"` | Join without owning an army, including during a running match |
 | `PATCH /v1/role` with `seat`, `role` | Self role change, or host role assignment, before startup |
@@ -83,7 +107,7 @@ clients, helper, gateway and workers together.
 
 ## Build evidence
 
-The 2026-11-05 installed-worker Go checks pass for Warcraft I, including
+The 2026-11-05 installed-worker Go checks pass for both games, including
 ranked mode/rejoin/forfeit, casual departure/recovery, detached LAN hosting,
 custom-map transfer and hosted replay download. Live browser OAuth, real
 multi-machine client/observer play, WAN/load and original-game audiovisual
@@ -106,6 +130,12 @@ the actual game loader, stores its own copy, selects it and clears readiness.
 Peers download that selection automatically before their client completes
 joining or can ready against the new map identity.
 
+Warcraft I supports authored `.wcamap` armies using Map Default; its authored
+format currently provides four army owners. Its generated templates still
+support up to eight players. Warcraft II transfers native `.pud` and `.wcamap`
+files. Map slots must support every occupied player seat; map switches never
+silently move players to different armies.
+
 Transfers are capped at 8 MiB and two minutes. Files use their SHA-256 identity,
 not a remote-supplied filesystem name. Downloads reject redirects, partial data,
 changed content and unsupported formats, and a separate native worker parses
@@ -117,6 +147,16 @@ readiness and match startup are locked during host upload validation.
 `GET /v1/maps/{id}` downloads only the current selected map. Both require the
 existing lobby session. Account gateways, Direct Connect and Local LAN use the
 same routes. Deploy the client, helper, gateway and worker updates together.
+
+Real-worker tests cover both games' cold downloads, local cache reuse, map
+changes, host-only publishing and match startup, plus Warcraft II native PUD
+transfer. Tests also cover authorization, changed host files, bad/oversized
+responses, redirects, upload timeouts and wide authored Warcraft I indices.
+
+Before native parsing, structural policy also rejects unknown/duplicate JSON
+fields, unsupported PUD sections and malformed/oversized map structures. Cached
+files are audited too. Process separation does not sandbox the parser; see
+[MAP_SECURITY.md](MAP_SECURITY.md) for policy, operator checks and limitations.
 
 ## Unified Server browser, 2026-11-06
 

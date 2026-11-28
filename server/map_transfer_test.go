@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -18,11 +19,22 @@ import (
 func writeTransferFixture(t *testing.T, folder, game, name string) string {
 	t.Helper()
 	units := []map[string]int{{"x": 4, "y": 4, "kind": 40, "owner": 0}, {"x": 24, "y": 24, "kind": 41, "owner": 1}, {"x": 8, "y": 8, "kind": 2, "owner": 0}, {"x": 20, "y": 20, "kind": 3, "owner": 1}, {"x": 14, "y": 14, "kind": 50, "owner": 4, "value": 10000}}
+	if game == gameWarcraft2 {
+		units[0]["kind"] = 74
+		units[1]["kind"] = 75
+		units[4]["kind"] = 92
+		units[4]["owner"] = 15
+	}
 	resources := make([]map[string]int, 8)
 	for i := range resources {
 		resources[i] = map[string]int{"gold": 1000, "lumber": 500}
 	}
 	flags := make([]uint16, 1024)
+	if game == gameWarcraft2 {
+		for i := range flags {
+			flags[i] = 1
+		}
+	}
 	doc := map[string]any{"version": 1, "game_id": game, "name": name, "era": 0, "width": 32, "height": 32, "tiles": make([]uint16, 1024), "flags": flags, "units": units, "resources": resources}
 	data, err := json.Marshal(doc)
 	if err != nil {
@@ -40,7 +52,7 @@ func writeTransferFixture(t *testing.T, folder, game, name string) string {
 
 func TestRealAutomaticMapTransferCacheAndHostMapChange(t *testing.T) {
 	t.Setenv("WCA_REJOIN_DIR", t.TempDir())
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			exe, data := realNetworkPaths(t, game)
 			hostRoot := t.TempDir()
@@ -145,14 +157,13 @@ func TestRealAutomaticMapTransferCacheAndHostMapChange(t *testing.T) {
 }
 
 func TestMapEndpointRequiresSessionSelectedMapAndStableBytes(t *testing.T) {
-	path := writeTransferFixture(t, t.TempDir(), gameWarcraft1, "Endpoint map")
+	path := writeTransferFixture(t, t.TempDir(), gameWarcraft2, "Endpoint map")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := recoveryGame(gameWarcraft1)
-	g.settings.Map = 26
-	g.maps = []workerMap{{Index: 26, ID: hashText(string(data)), Path: path, Format: ".wcamap"}}
+	g := recoveryGame(gameWarcraft2)
+	g.maps = []workerMap{{ID: hashText(string(data)), Path: path, Format: ".wcamap"}}
 	g.players[0] = player{Occupied: true}
 	g.members[0] = member{Token: digest("session")}
 	gateway := httptest.NewServer(bounded(g.handler()))
@@ -188,7 +199,7 @@ func TestMapEndpointRequiresSessionSelectedMapAndStableBytes(t *testing.T) {
 
 func TestRealHostUploadsLocalMapAndOtherPlayersReceiveIt(t *testing.T) {
 	t.Setenv("WCA_REJOIN_DIR", t.TempDir())
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			exe, data := realNetworkPaths(t, game)
 			serverRoot := t.TempDir()
@@ -248,6 +259,65 @@ func TestRealHostUploadsLocalMapAndOtherPlayersReceiveIt(t *testing.T) {
 	}
 }
 
+func TestRealAutomaticNativePUDTransfer(t *testing.T) {
+	exe, data := realNetworkPaths(t, gameWarcraft2)
+	t.Setenv("WCA_MAPS_DIR", t.TempDir())
+	t.Setenv("WCA_REJOIN_DIR", t.TempDir())
+	var native []byte
+	err := filepath.WalkDir(filepath.Join(data, "Maps"), func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.EqualFold(filepath.Ext(path), ".pud") {
+			native, err = os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			return filepath.SkipAll
+		}
+		return err
+	})
+	if err != nil || len(native) == 0 {
+		t.Fatal(err)
+	}
+	// Change supported description data to give the fixture a distinct identity.
+	for at := 0; at+8 <= len(native); {
+		size := int(binary.LittleEndian.Uint32(native[at+4:]))
+		if string(native[at:at+4]) == "DESC" {
+			copy(native[at+8:at+8+size], "Transfer fixture")
+			break
+		}
+		at += 8 + size
+	}
+	local := filepath.Join(t.TempDir(), "CustomNative.pud")
+	if err = os.WriteFile(local, native, 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	g := &gameService{ctx: ctx, id: "pud-transfer", gameID: gameWarcraft2, workerPath: exe, dataDir: data, settings: settings{Map: 5, Speed: 5, Seed: 1}, winnerTeam: -1}
+	if err = g.prepareContent(); err != nil {
+		t.Fatal(err)
+	}
+	gateway := httptest.NewServer(bounded(g.handler()))
+	defer gateway.Close()
+	q := bridgeRequest{GameID: gameWarcraft2, Name: "Host", Server: gateway.URL, ContentProfile: g.contentProfile, SimulationID: g.simulationID, MapDirectory: t.TempDir()}
+	host := desktopBridge{ctx: ctx, client: gateway.Client(), worker: exe, dataDir: data, resumeDir: t.TempDir()}
+	if err = host.join(q, false); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(map[string]string{"path": local, "name": "Custom native map"})
+	if err = host.publishMap(raw); err != nil {
+		t.Fatal(err)
+	}
+	q.Name = "Peer"
+	q.MapDirectory = t.TempDir()
+	peer := desktopBridge{ctx: ctx, client: gateway.Client(), worker: exe, dataDir: data, resumeDir: t.TempDir()}
+	if err = peer.join(q, false); err != nil {
+		t.Fatal(err)
+	}
+	if len(peer.receivedMaps) != 1 || peer.receivedMaps[0].Format != ".pud" || peer.receivedMaps[0].ID != hashText(string(native)) {
+		t.Fatal("native map transfer did not retain file format/content")
+	}
+}
+
 func TestMapTransfersRejectBadResponsesWithoutCaching(t *testing.T) {
 	for _, kind := range []string{"changed", "oversize", "redirect"} {
 		t.Run(kind, func(t *testing.T) {
@@ -266,8 +336,8 @@ func TestMapTransfersRejectBadResponsesWithoutCaching(t *testing.T) {
 			}))
 			defer source.Close()
 			directory := t.TempDir()
-			b := desktopBridge{ctx: context.Background(), client: source.Client(), server: source.URL, matchToken: "session", mapGame: gameWarcraft1, mapDirectory: directory}
-			raw, _ := json.Marshal(map[string]any{"settings": settings{Map: 26}, "maps": []workerMap{{Index: 26, ID: hashText("expected map"), Format: ".wcamap"}}})
+			b := desktopBridge{ctx: context.Background(), client: source.Client(), server: source.URL, matchToken: "session", mapGame: gameWarcraft2, mapDirectory: directory}
+			raw, _ := json.Marshal(map[string]any{"settings": settings{}, "maps": []workerMap{{ID: hashText("expected map"), Format: ".pud"}}})
 			if err := b.ensureSelectedMap(raw); err == nil {
 				t.Fatal("bad map response accepted")
 			}
@@ -286,7 +356,7 @@ func TestMapTransfersRejectBadResponsesWithoutCaching(t *testing.T) {
 
 func TestMapUploadExtendsBodyDeadlineWithoutHoldingLobbyLock(t *testing.T) {
 	t.Setenv("WCA_MAPS_DIR", t.TempDir())
-	g := recoveryGame(gameWarcraft1)
+	g := recoveryGame(gameWarcraft2)
 	g.players[0] = player{Occupied: true}
 	g.members[0] = member{Token: digest("session")}
 	server := httptest.NewUnstartedServer(bounded(g.handler()))

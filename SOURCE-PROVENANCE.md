@@ -12,10 +12,18 @@ to distribute this engine or operate its public multiplayer service.
 | Behavior reconstructed from original functions | Numerous `native_*.odin` files and gameplay files cite original function addresses and recovered behavior. | Record who produced each implementation, what material they used, and whether implementation contains copied expression. Do not describe this as a clean-room implementation without evidence. |
 | Comparison/verification code | Verification sources reference local original-game traces and replay fixtures. | Review embedded expected values and fixtures separately from the independently written comparison harness. Local analysis files remain excluded from packaging. |
 | New network/account/installation code | Go service files, Odin networking/installation glue and build scripts implement new project infrastructure. | Review authorship and third-party dependencies; this inventory does not certify that any file is cleared. |
+| Installed game content | Artwork, sound, scripts, strings, fonts and converted campaign media remain in the user's separate installation/cache. Selected PUD/Arena map bytes can now be transferred by the gateway; they are not just hash declarations. | Installed asset delivery remains excluded. Review the actual maps being shared separately; format validation does not establish redistribution rights. |
 | Compatibility profile | `content/remastered-profile.json` contains relative paths, sizes and simulation SHA-256 fingerprints from the local installation. No file contents or purchase data. | Document the supported content revision; publisher build number has not been established. Fingerprints are not entitlement verification. |
 | Server-side data | The authoritative Odin worker also reads original simulation content. | Assess the operator's use of that content and the public service separately from end-user ownership. No cloud/server-use permission has been established. |
 
 ## Reproducible inventory
+
+Warcraft I source now resides under `games/warcraft1/`. Warcraft II Odin source
+was imported into `games/warcraft2/`; its `IMPORT.json` records the source
+revision and hashes of the actual imported working files. These sources retain
+their recovered tables, routine references and existing review status. No
+original artwork, audio, maps, generated atlases or analysis databases were
+imported. The adjacent Warcraft II checkout remains intact.
 
 Run `python maintenance/inventory_source.py` to write an ignored
 `dist/source-inventory.json` with per-file hashes, line references to provenance
@@ -44,3 +52,9 @@ This change does not contact Blizzard, request permission, register domains,
 deploy services or certify that the game is ready for a public launch.
 
 ## Packaging audit, 2026-11-05
+
+The current `package.ps1` is still a standalone W1 development package; it does
+not stage the merged Arena application or prepare W2's local runtime. The audit
+also found a tracked `war1-network.exe~` backup. These are inventory/release gaps,
+not files removed or release clearance established by this documentation update.
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [AUDIT.md](AUDIT.md).

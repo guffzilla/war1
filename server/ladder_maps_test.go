@@ -16,7 +16,7 @@ func TestMapRatingsIsolationDurabilityAndIdempotency(t *testing.T) {
 		t.Fatal(err)
 	}
 	idA, idB := hashText("map-a"), hashText("map-b")
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		for _, mode := range []string{"1v1", "2v2", "3v3", "4v4", "ffa"} {
 			_, size, _ := ladderMode(mode)
 			entrants := make([]ladderEntrant, size)

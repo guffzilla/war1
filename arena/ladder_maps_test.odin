@@ -19,8 +19,8 @@ ladder_map_preview_render :: proc(t: ^testing.T) {
  defer {for font in fonts {ttf.CloseFont(font)}}
  engine=ttf.CreateRendererTextEngine(renderer);defer ttf.DestroyRendererTextEngine(engine)
  social_rank_assets_load();defer social_rank_assets_destroy();defer {ladder_clear_maps();delete(ladder_maps);ladder_maps=nil}
- for game in 0..<1 {
-  id:="warcraft1"
+ for game in 0..<2 {
+  id:="warcraft1" if game==0 else "warcraft2"
   bytes,err:=os.read_entire_file(fmt.tprintf("analysis/%s-ladder-preview.json",id),context.temp_allocator)
   testing.expect(t,err==nil)
   reply:Account_Reply;testing.expect(t,json.unmarshal(bytes,&reply,allocator=context.temp_allocator)==nil)
@@ -37,7 +37,7 @@ ladder_map_preview_render :: proc(t: ^testing.T) {
  ladder_picker_text(ladder_maps[0].name);choices:=ladder_map_choices();testing.expect(t,len(choices)>0,"Map names must be searchable");ladder_map_search_len=0
  social_profile_maps=true;social_profile_history=false;social_profile_tournaments=false;social_map_page=0
  ladder_copy(social_profile_name[:],"PreviewPlayer")
- append(&social_map_records,Social_Map_Record{game="warcraft1",mode="3v3",id=strings.clone(ladder_maps[0].id),name=strings.clone(ladder_maps[0].name),league="Gold",mmr=1327,tier=2,wins=18,losses=9,games=27,rank=4})
+ append(&social_map_records,Social_Map_Record{game="warcraft2",mode="3v3",id=strings.clone(ladder_maps[0].id),name=strings.clone(ladder_maps[0].name),league="Gold",mmr=1327,tier=2,wins=18,losses=9,games=27,rank=4})
  social_draw_profile();_=sdl.RenderPresent(renderer);testing.expect(t,img.SavePNG(surface,"analysis/map-profile.png"))
  for &r in social_map_records {delete(r.id);delete(r.name)};delete(social_map_records);social_map_records=nil
 

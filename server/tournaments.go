@@ -136,7 +136,7 @@ func newTournamentStore(path string) (*tournamentStore, error) {
 	}
 	migrated := false
 	for id, t := range s.data.Tournaments {
-		if id == "" || t.ID != id || len(t.Entrants) > tournamentMaxEntrants || (!ladderGame(t.Game) && t.Game != gameWarcraft2) || !validTournamentMode(t.Mode) {
+		if id == "" || t.ID != id || len(t.Entrants) > tournamentMaxEntrants || !ladderGame(t.Game) || !validTournamentMode(t.Mode) {
 			return nil, errors.New("invalid stored tournament")
 		}
 		for i := range t.Entrants {
@@ -369,9 +369,6 @@ func (a *authService) tournamentList(w http.ResponseWriter, r *http.Request) {
 	}
 	list := make([]tournamentPublicView, 0, len(a.tournaments.data.Tournaments))
 	for _, t := range a.tournaments.data.Tournaments {
-		if !ladderGame(t.Game) {
-			continue
-		}
 		view := publicTournament(t)
 		view.CanManage = a.tournamentCanManageSession(r, t)
 		list = append(list, view)
@@ -454,7 +451,7 @@ func (a *authService) tournamentRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	t, ok := a.tournaments.data.Tournaments[id]
-	if !ok || !ladderGame(t.Game) {
+	if !ok {
 		problem(w, 404, "tournament not found")
 		return
 	}

@@ -16,6 +16,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'ffmpeg.exe') -PathTyp
     & python (Join-Path $PSScriptRoot 'media\install_decoder.py')
     if ($LASTEXITCODE -ne 0) { throw 'Could not stage FFmpeg.' }
 }
+& python (Join-Path $PSScriptRoot 'maintenance\stage_preparation.py')
+if ($LASTEXITCODE -ne 0) { throw 'Could not stage the offline content preparation runtime.' }
 
 $odinRoot = Split-Path -Parent (Resolve-Path -LiteralPath $odinCompiler)
 $sdlRoot = Join-Path $odinRoot 'vendor\sdl3'
@@ -98,7 +100,26 @@ $rankNames = @('bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'gra
 $rankAllowlist = @($rankNames | ForEach-Object { "assets/ranks/$_.png" })
 $medalNames = @('goldcup', 'silvercup', 'bronzecup')
 $medalAllowlist = @($medalNames | ForEach-Object { "assets/tournaments/$_.png" })
-$allowedFiles = @('Warcraft Arena.exe', 'war1-network.exe', 'ffmpeg.exe', 'ACCOUNT-HELPER-NOTICES.txt', 'THIRD_PARTY_NOTICES/FFmpeg/LICENSE.txt', 'THIRD_PARTY_NOTICES/FFmpeg/BUILD.txt', 'INSTALL-GAME-DATA.txt', 'SOURCE-PROVENANCE.md', 'CONTENT-COMPATIBILITY.json') + @($runtimeFiles | ForEach-Object { $_.Name }) + @('assets/ranks/ATTRIBUTION.md', 'assets/tournaments/ATTRIBUTION.md') + $rankAllowlist + $medalAllowlist
+$preparationAllowlist = @('prepare_units.py', 'prepare_terrain.py', 'inspect_data.py')
+$preparationDir = Join-Path $packageDir 'preparation\warcraft2'
+New-Item -ItemType Directory -Path $preparationDir -Force | Out-Null
+foreach ($script in $preparationAllowlist) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "preparation\warcraft2\$script") -Destination $preparationDir
+}
+$pythonSource = Join-Path $PSScriptRoot 'runtime-python'
+$pythonManifest = Get-Content -LiteralPath (Join-Path $pythonSource 'RUNTIME-MANIFEST.json') -Raw | ConvertFrom-Json
+$pythonAllowlist = @('runtime-python/RUNTIME-MANIFEST.json')
+foreach ($file in $pythonManifest.files) {
+    $source = [IO.Path]::GetFullPath((Join-Path $pythonSource $file.path))
+    if (-not $source.StartsWith($pythonSource + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe preparation runtime manifest path.' }
+    if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant() -ne $file.sha256) { throw "Preparation runtime hash mismatch: $($file.path)" }
+    $target = Join-Path $packageDir "runtime-python\$($file.path)"
+    New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+    Copy-Item -LiteralPath $source -Destination $target
+    $pythonAllowlist += "runtime-python/$($file.path)"
+}
+Copy-Item -LiteralPath (Join-Path $pythonSource 'RUNTIME-MANIFEST.json') -Destination (Join-Path $packageDir 'runtime-python')
+$allowedFiles = @('Warcraft Arena.exe', 'war1-network.exe', 'ffmpeg.exe', 'ACCOUNT-HELPER-NOTICES.txt', 'THIRD_PARTY_NOTICES/FFmpeg/LICENSE.txt', 'THIRD_PARTY_NOTICES/FFmpeg/BUILD.txt', 'INSTALL-GAME-DATA.txt', 'SOURCE-PROVENANCE.md', 'CONTENT-COMPATIBILITY.json') + @($runtimeFiles | ForEach-Object { $_.Name }) + @('assets/ranks/ATTRIBUTION.md', 'assets/tournaments/ATTRIBUTION.md') + $rankAllowlist + $medalAllowlist + $pythonAllowlist + @($preparationAllowlist | ForEach-Object { "preparation/warcraft2/$_" })
 $manifestFiles = @(Get-ChildItem -LiteralPath $packageDir -File -Recurse | ForEach-Object {
     $relative = [IO.Path]::GetRelativePath($packageDir, $_.FullName).Replace('\', '/')
     if ($relative -notin $allowedFiles -and $relative -notmatch '^THIRD_PARTY_NOTICES/(SDL3|SDL3_image|SDL3_mixer|SDL3_ttf)/LICENSE[^/]*\.txt$') {
@@ -111,7 +132,7 @@ $profile = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'content\remastered
     schema = 1
     package = $packageName
     kind = 'development-engine-only'
-    games = @('warcraft1')
+    games = @('warcraft1', 'warcraft2')
     contentProfile = $profile.id
     simulationID = $profile.simulation_id
     ownershipVerified = $false

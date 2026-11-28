@@ -20,7 +20,7 @@ edit_properties :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,b: 
  active:=-1;input: string;defer delete(input)
  message: string
  status_text: [512]u8
- title:=config.title if config.title!="" else "Scenario Properties"
+ title:=config.title if config.title!="" else "Warcraft II - Unit Properties"
  help:=config.help if config.help!="" else "These map rules affect every unit of the chosen type."
  footer:=config.footer if config.footer!="" else "Map prices use multiples of 10. Construction rate is a native rate, not seconds."
  reset_label:=config.reset_label if config.reset_label!="" else "Reset all unit types to defaults"
@@ -50,7 +50,7 @@ edit_properties :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,b: 
     if inside({895,140,135,36},x,y) {index=(index+1)%len(kinds);active=-1}
     if inside({890,698,140,38},x,y) {return false}
     if inside({735,698,140,38},x,y) {apply_input=active>=0;accept=true}
-    if inside({250,698,260,38},x,y) {if config.reset!=nil {config.reset(b.data,d)};active=-1;message="Defaults restored. Apply saves this change; Cancel restores the previous settings."}
+    if inside({250,698,260,38},x,y) {if config.reset!=nil {config.reset(b.data,d)} else {maps.Set_Native_Section(d,"UDTA",nil)};active=-1;message="Defaults restored. Apply saves this change; Cancel restores the previous settings."}
     for _,i in b.properties {
      top:=218+f32(i)*41
      if inside({650,top,52,32},x,y) {field=i;delta=-1;active=-1}

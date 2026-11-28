@@ -4,10 +4,14 @@ This tracks the multiplayer-relevant original-game work. A passing comparison
 establishes its recorded scenario, not an entire category. Multiplayer transport,
 lobby extensions and dedicated-server features are separate from original-game parity.
 
+## Warcraft II trained-unit exits, 2026-11-25
+
 Simulation revision 50 uses the original building perimeter for training exits.
 Both factions' authoritative worker snapshots placed the two newly trained
 workers at their respective Town Halls' west exits on the open test map.
 Original placement comparisons and remaining limits are in [project status](PROJECT_STATUS.md).
+
+## Warcraft II production dispatcher, 2026-11-20
 
 Training and research use building-script checkpoints, rather than incrementing
 on every simulation update. Original comparisons cover 400 normal/shortened
@@ -17,6 +21,13 @@ training and two research cadence scenarios pass. The configured backend suite
 passes 124 top-level tests / 465 tests and subtests, with the optional local map
 corpus and social fixtures skipped. Multi-producer callback ordering and full
 original completion effects remain open.
+
+W2 simulation revision is 49, save format is 28, and the protocol number is
+unchanged. Both client and server must run matching revisions. The idle local
+service was refreshed to the rebuilt executable; WAN and live two-client match
+acceptance remain separate.
+
+## Warcraft II training food admission, 2026-11-17
 
 New player and AI training commands now enforce the recovered food check before
 payment. The authoritative count includes contained living miners, depot workers,
@@ -31,6 +42,12 @@ rejection and concurrent products. The full configured Go run passes 123 top-lev
 tests / 462 tests and subtests, with optional map-corpus/social-fixture checks
 skipped. This does not establish whole-session production or AI parity.
 
+W2 simulation revision advances from 45 to **46**, so clients and workers need
+the rebuilt executable and matching simulation ID. Protocol number and save
+format (27) are unchanged. Existing accepted saved training continues; only new
+admission changes. Original production checkpoint timing and AI farm planning
+remain open. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
 ## Current assessment, 2026-11-05
 
 Shared authoritative multiplayer is implemented for both engines, with Server,
@@ -39,6 +56,19 @@ recovery, authored-map sharing and replay downloads. The main configured Go
 worker integrations pass. This does not establish original-game parity.
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the current matrix and
 [AUDIT.md](AUDIT.md) for exact results and known failures.
+
+Warcraft I's broad self-check now passes after fixture repairs. The streaming
+full dispatcher run passes 216 cases / 321 views / 391,330 matching ticks. Both
+optional local restart harnesses now pass. W2 online group selection and allied
+chat are connected, and its erroneous double animation advance is removed. New
+original traces cover 26 steady-animation cases / 3,328 ticks, including loaded
+workers, and 96 advanced-town-hall research prerequisite cases. W2 still lacks
+several player orders, contained-worker lifecycle parity and full scheduler
+transition comparisons.
+
+The table and dated native totals below principally describe **Warcraft I**
+recorded comparisons, not full W2 verification. Historical implementation notes
+must not be read as the current authoritative transport's limitations.
 
 ## Historical legacy TCP lobby extension (2026-10-24)
 
@@ -382,6 +412,8 @@ scheduling, save/resume or a live two-process session.
 
 Current commands, numerical results and failures are maintained in [AUDIT.md](AUDIT.md).
 
+## W2 ship transport integration, 2026-11-07
+
 General six-passenger boarding/unloading is now connected to the shared offline/
 authoritative simulation, command admission/application, desktop controls, cargo
 portraits, save format 10 and owner/observer snapshots. Enemy snapshots omit cargo
@@ -397,6 +429,9 @@ solver, original order/packet scheduling, allocator/death timing, mixer behavior
 or Human-10 rescue/delivery mission equivalence. Arena uses its existing route
 planner and retains the campaign compatibility helper separately.
 
+
+## W2 shoreline movement integration, 2026-11-08
+
 The shared offline/authoritative simulation now uses the ported shoreline line
 gate and native departure-anchor search, with 640/384 original comparisons.
 The checked destination predicate selects the carrier phase; an order-31 shore
@@ -410,6 +445,9 @@ Save format 11 retains the phase/goal; simulation revision 23 requires matched
 client/helper/worker builds. The underlying A* route, destination normalization,
 full native dispatcher and Human-10 rescue behavior remain outside these proofs.
 
+
+## W2 transport destination coordinates, 2026-11-08
+
 The shared simulation now consumes original `004ef210`/`004d9a70` coordinate
 normalization and `004d9910` clipping, backed by 2,560/320/640 native comparisons.
 An inland click resolves to a shoreline in the requested land region using native
@@ -419,6 +457,9 @@ use this same implementation. Actual-worker voyages now click well inland on the
 opposite landmass before landing. Simulation revision 24 requires matching
 client/helper/worker builds; save format remains 11. Native waypoint generation,
 full scheduling/moving-target behavior and campaign rescue remain unverified.
+
+
+## W2 transport blocked-route integration, 2026-11-08
 
 Both offline and authoritative transports now freeze at occupied waypoints instead
 of animating through the old route after a failed replan. The ported retry nibble,
@@ -435,6 +476,9 @@ pending waits/rebuilds/idle and reads previous saves; simulation revision is 25.
 Native waypoint generation, full checkpoint/queue cadence, moving-target timing,
 AI/aggressor-dependent blocked behavior and campaign rescue remain incomplete.
 
+
+## W2 passive point-planner integration, 2026-11-08
+
 Generic authoritative/offline transport point routes now use the recovered native
 planner instead of A*: direct ray, two edge searches, simplification, 20-direction
 cache and scratch cleanup. Native cache refills retain the final destination and
@@ -448,6 +492,8 @@ simulation revision 26 requires matching clients/helpers/workers. Passenger grou
 routes, other unit planners, logical reservation/checkpoint timing and follow/
 campaign rescue remain open. Physical collision admission still uses Arena's
 motion bridge, including intermediate checks between coarse logical waypoints.
+
+## W2 explicit ground coordinate Move, 2026-11-08
 
 Windowed and authoritative player ground Move share original destination clipping,
 20-direction caches/refills and blocked-step retry decisions on maps with complete
@@ -467,6 +513,8 @@ Stop. Barrier tests check physical exclusion, not an A* admission rejection.
 Attack/harvest/follow and other-unit routes, maps without complete native region/
 mask data, logical reservation/checkpoint timing and AI runtime wiring remain
 separate work. These are routine/scenario results, not whole-session parity.
+
+## W2 ground attack-move and initialized planner rows, 2026-11-08
 
 Ground coordinate attack-move uses original clipping and 20-direction caches on
 initial and resumed legs. The clicked memory survives clipping/combat and is
@@ -490,6 +538,8 @@ routes, non-ground/incomplete-map routes, other status lifecycles and original
 reservation/dispatcher cadence remain separate work. This is scoped movement
 parity evidence, not whole-session acceptance.
 
+## W2 ground targeted pursuit, 2026-11-08
+
 Manual and automatically acquired ground attacks now use native orders 9/12's
 target-pointer cache policy on complete maps, replacing the A* attack-tile search.
 Original building-footprint/shore-region goals and target-rectangle marking feed
@@ -509,6 +559,8 @@ incomplete-region/mask pursuits retain their previous paths. Native logical
 reservation, full status/AI/aggressor blocked behavior and dispatcher/list cadence
 remain separate acceptance work; these comparisons are not whole-session parity.
 
+## W2 ground Patrol, 2026-11-08
+
 Order 5 now uses recovered clipping, initialized relation rows, native 20-entry
 waypoint caches, refill and guarded step admission on complete ground maps. The
 arrival callback swaps the destination with the actual arrival position, rather
@@ -516,10 +568,19 @@ than maintaining a fixed pair of requested endpoints. Combat resume restores
 remembered coordinates, re-clips travel and sets a 40-tick cooldown. Immediate
 idle retains memory without polling for another route.
 
+**576** full admissions/clips, **576** supplied arrival callbacks (no captures),
+and **288** remembered resume paths (only script initialization captured) pass.
+The initialized-point planner, including order 5, retains its passing scope.
+Four new actual-worker faction cases pass round trips/Stop and combat/resume;
+the existing Patrol/Stand Ground case also passes. All **95 W2 source tests**
+pass. These do not execute the full original animation/order dispatcher.
+
 Save 17 preserves native Patrol metadata and reads previous saves with their
 legacy Patrol behavior. Simulation revision 30 requires matching builds.
 Harvest/noncombat follow, non-ground Patrol/pursuit, logical reservations, full
 status/AI/aggressor blocked decisions and dispatcher/list timing remain open.
+
+## W2 resource-depot selection, 2026-11-09
 
 Gold/lumber/oil delivery and explicit Return Cargo now use recovered resource-
 depot eligibility and footprint distance before route search. Refineries check
@@ -554,12 +615,25 @@ Harvesting acceptance inventory for the next trace passes:
 This is a harvesting-specific inventory, not a complete acceptance inventory
 for either game or a basis for a whole-game completion percentage.
 
+## W2 ground resource-building approaches, 2026-11-09
+
 Complete ground maps use original target orders 23/24 for gold-mine approach,
 source return and gold/lumber depot delivery, including explicit Return Cargo.
 The port connects raw-goal clipping, footprint goal updates, one-tile arrival,
 20-direction caches, refill and blocked-step admission. Failure remains separate
 from arrival, retaining cargo and preventing remote mining/deposits. Blocked
 workers can use idle retaliation/flee behavior without losing their load.
+
+**1,024** original admissions/clips, arrivals and full caches/SQM results pass
+without captured dependencies. The connected Odin admission/metadata checker
+also passes 1,024 supplied cases. Four new real-worker faction cases cover long
+source/return paths and unreachable island mines; four existing depot/manual-
+return cases still pass. All **108 W2 source tests** pass. Save 18 records the
+new route metadata; simulation revision is 32. These are not full dispatcher
+or containment comparisons. Timber source, repair, non-ground approaches,
+entry/exit lifecycles and native reservation/animation scheduling remain open.
+
+## W2 gold-mine containment, 2026-11-09
 
 Working miners are now absent from map occupancy, selection, command admission
 and acquisition while retaining their HP/population/army status. Human vision
@@ -569,10 +643,28 @@ retirement and the 25-visit exit hold are connected. Source checks cover deplete
 mines, multiple occupants, blocked exits and full save/resume. Real workers
 cover both factions' exit and last-worker surrender without false defeat.
 
+256 supplied second-entry visits and 512 exits agree with the pinned original
+within recorded capture boundaries; this excludes first-entry animation and
+full dispatcher/death scheduling. Source suites now include 118 W2 tests.
+Save 19 validates hidden/exit state; simulation revision is 33. Depot/oil
+containment, logical reservations and full native session cadence remain open.
+
+## W2 first mine-entry animation, 2026-11-09
+
 Order 25 now runs its visible script step before hiding/reserving. The worker's
 old occupancy is free while its logical tile advances and its sprite walks.
 Original commit/checkpoint timing, slow/haste, command locking and invalidation
 branches are connected. Save 20 resumes the mid-walk checkpoint; revision is 34.
+
+192 supplied committed-entry sequences / 3,408 updater visits compare with the
+connected controller. Visibility/selection/temporary vision/depletion/retirement
+and final render callbacks are captured. Seven new source cases bring W2 to 125;
+live-worker containment cases require visible entry and rejected Stop, and the
+existing eight resource-route/depot cases pass. Approach-to-entry dispatcher
+handoff, general reservations, depot/oil containment and full sessions remain
+unproven. See PROJECT_STATUS.md for final regression/refresh results.
+
+## W2 ground depot containment and return, 2026-11-10
 
 Ground gold/lumber delivery and Return Cargo now step into the depot, credit at
 the second checkpoint, wait hidden for 150 updates and exit through native
@@ -580,6 +672,17 @@ the second checkpoint, wait hidden for 150 updates and exit through native
 occupancy, queued return goals and save/resume are connected. Manual return
 stays idle after exit; automatic gold return resumes its native source route.
 Timber source approach retains its existing helper after the exit hold.
+
+168 native sequences / 26,130 updater visits pass within documented capture
+boundaries. Ten added source cases bring W2 to 135. Eight new real-worker
+faction cases pass automatic/manual return, precise containment duration, exit
+hold, source resumption and surrender; twelve prior harvesting cases pass too.
+Save 21 and simulation revision 35 require matching builds. Oil containment,
+source timber routing, full queued-order/reorder/AI decisions and parent-death/
+selection-list chronology remain open. These checks do not establish full
+session or audiovisual parity.
+
+## W2 oil tanker platform and delivery work, 2026-11-10
 
 Tankers now enter platforms and delivery buildings through the original first
 naval callback, stay hidden for 150 updates and exit onto free even water tiles
@@ -589,14 +692,34 @@ membership and participate in surrender. Manual Return ends idle; automatic
 work returns to its remembered platform. No depot leaves the tanker idle with
 cargo, and a later Return can preserve its remembered source.
 
+234 native arrived-order sequences / 33,102 updater visits pass within the
+capture boundaries in PROJECT_STATUS.md. Thirteen added source cases bring W2
+to 148, including six full save checkpoints and online/remappable controls.
+Eighteen real-worker faction cases pass. Save 22 and simulation revision 36
+require matching builds. Naval approaches remain Arena A*, deferred from the
+actual exit; original routing/reservations, full queued-order/reorder/AI/parent-
+death/list behavior, command-card visuals and full audiovisual sessions remain
+unproven.
+
+## W2 tanker resource approach routing, 2026-11-10
+
 Legal even-anchor tanker Harvest/Return/automatic legs now use original-derived
 admission clipping, footprint target goals, 20-direction refills, two-tile steps,
 destination admission and two-tile arrival range. Blocked legs cannot reserve or
 credit remotely; intermediate odd sprite positions cannot become arrival.
 
+768 exact native admission/arrival/cache/SQM cases and 256 chains / 3,260
+supplied-anchor visits / 355 cache chunks pass against connected commands and
+waypoints, with no captured dependencies. Logical anchors are explicitly moved
+after admission; pixel animation, reservation cadence and dispatcher behavior
+are outside the trace. Eight added source cases bring W2 to 156, with six full
+route save checkpoints. Save 23 and simulation revision 37 require matching builds.
+
 Legacy/interrupted odd-anchor routes retain the old helper until a legal naval
 exit. Naval reservation/interruption timing, AI choices, full parent-death/list
 chronology, tanker card visuals and complete audiovisual sessions remain open.
+
+## W2 manual/automatic oil delivery target loss, 2026-11-11
 
 Manual Return Cargo now survives removal of its current depot by selecting a
 ready same-region alternative, preserving its load and manual return policy.
@@ -604,8 +727,19 @@ Automatic delivery preserves its remembered source. With no eligible depot,
 both idle loaded; a later Return keeps the correct source policy. Queued exit
 and already-arrived target-loss boundaries share this behavior.
 
+96 original decision sequences / 2,336 updater visits cover both factions,
+manual/automatic work, shipyard/refinery targets, replacement readiness/region
+states and losses before/during a step or on an odd sprite tile. Native death
+is supplied and audiovisual callbacks captured. Connected comparison covers
+decisions and admission goals using the native decision's supplied logical
+anchor. It does not compare Arena movement/reservation timing. Four added source
+cases bring W2 to 160; eight live-worker demolition cases exercise actual parent
+destruction. Simulation revision is 38; save remains 23.
+
 Original early logical reservations and command/checkpoint chronology remain
 open, along with full AI/parent-death/list, card-visual and audiovisual sessions.
+
+## W2 tanker reservations and walking commands, 2026-11-13
 
 Tanker Move/resource orders now reserve even logical destinations before sprite
 motion and consume waypoints/commit changes at native script checkpoints.
@@ -614,17 +748,61 @@ through the dedicated updater. Saves and worker/observer/replay projection retai
 the logical/pixel split; enemy snapshots redact command details. Save is 24 and
 simulation revision 39.
 
+576 original sequences / 90,716 updater visits compare connected animation,
+logical/pixel positions, occupancy, orders, cargo and goals. Initial orders are
+committed; audiovisual/selection callbacks captured, sound byte supplied,
+persistent blocking mover supplied and parent death/list removal supplied.
+Eleven source cases bring W2 to 171, with 14 full save checkpoints and two ships
+crossing. Eight new live-worker command cases and 32 previous oil cases pass.
+
 Commands during exit holds and initial pre-commit combinations, legacy odd
 imports, reservations for other movers, full AI/parent-death/list behavior,
 command-card visuals and complete audiovisual sessions remain open.
+
+## W2 exit-hold command pass - 2026-11-13
+
+Tanker exit holds now survive task replacement. Stop/resource commands retain
+the native delay; human Move caps the remainder at ten, then commits at the
+checkpoint with wait three. Animation, positions, orders, live goals, cargo and
+oil totals agree in 432 original cases / 9,972 post-exit visits, plus 66,096
+repeated contained-work history comparisons. PROJECT_STATUS.md records captures
+and supplied-state boundaries. Save format is 25; W2 simulation revision is 40.
+
+Source suites pass 6/8/173, including twenty complete navigation/hold save
+checkpoints. Twelve new actual-worker scenarios pass. Configured Go suite:
+117 top-level / 406 tests and subtests pass in 663.699s; only the
+optional corpus skips. All 20 scoped native tools, native/combat/campaign harness,
+Go vet, Python checks and final build pass. Local refresh checked six empty
+rooms, eight HTTP 200 endpoints and unchanged account/social/ladder hashes.
+W2 simulation prefix: `3b1ef612578b`. Restart open clients for the refreshed workers.
 
 Initial pre-commit combinations, repeated commands and parent loss during holds,
 remembered source policy after interruption, other movers, full AI/death/list
 behavior, command-card visuals and complete audiovisual sessions remain open.
 
+## W2 initial/repeated tanker queue pass - 2026-11-13
+
+Stop now queues without resetting the interpreter before the first order commit,
+using the same helper for HUD and worker commands. Move caps supported tanker
+script waits at ten, including blocked walking waits. Later commands replace
+queued Stop. Native comparisons pass 1,728 queue cases / 19,176 updates and 432
+exit-hold replacement cases / 6,984 post-exit updates (plus repeated contained
+histories). PROJECT_STATUS.md records captured dependencies and supplied state.
+Save remains 25; W2 simulation revision is 41.
+
+Source suites pass 6/8/176, with 24 complete save checkpoints. Twelve new actual
+worker command-batch cases pass. Full configured suite: 118 top-level / 419
+tests and subtests in 715.141s, no failures; optional corpus only skipped.
+All 21 scoped native tools, replacement trace run, native/combat/campaign harness,
+Go vet, Python checks and app/helper build pass. Local refresh checked six empty
+rooms, eight HTTP 200 endpoints and unchanged account/social/ladder checksums.
+W2 simulation prefix: `6a78945c7243`. Restart already-open clients.
+
 Remembered source policy after interrupted trips, parent loss during holds,
 broader blocked-wait replacements, idle ship fidget presentation, other movers,
 full AI/death/list behavior and complete mission/audiovisual sessions remain open.
+
+## W2 oil memory and exit-hold target-loss pass - 2026-11-13
 
 Stop/Move now cancel the job while retaining a surviving remembered oil source;
 later Return resumes collection. Nearby oil commands still commit before entry.
@@ -632,22 +810,94 @@ Targets lost during an exit hold remain queued through commit and are validated
 at the following checkpoint. Pending held saves accept the lost target. Internal
 exit reissue clears its sound byte. Save remains 25; simulation revision is 42.
 
+96 complete delivery/exit comparisons cover 18,704 original updates; 72 target-loss
+cases compare 2,016 post-exit visits plus 11,016 repeated contained histories.
+Four actual-worker cases return to another extraction after Stop/Move; eight
+demolition cases assert target death during the hold. The old Stop-then-Return
+"manual" cases now correctly require source resumption. Source suites pass
+6/8/179, including 30 complete save checkpoints. Full Go suite: 120 top-level /
+433 tests and subtests in 923.917s, no failures; optional corpus skipped.
+All 23 scoped native tools, extra replacement run, native/combat/campaign checks,
+vet, Python checks and build pass. Local refresh checked six empty rooms, eight
+HTTP 200 endpoints and unchanged account/social/ladder hashes. W2 prefix:
+`311091f9306d`. Restart open clients.
+
 PROJECT_STATUS.md records capture/supplied-state limits. Source loss before
 reissued Return, death during contained work, depletion, broader blocked-wait
 replacements, idle ship presentation, other movers, full AI/death/list behavior
 and mission/audiovisual acceptance remain open. Older discarded source references
 cannot be recovered from cargo alone. Public deployment remains deferred.
 
+## W2 dead-source/depletion/contained-release pass - 2026-11-15
+
+Dead remembered sources survive Return until exit admission validates them.
+Entry preserves cargo flags rather than inventing a return flag. The last oil
+load delivers once, then stays idle; destruction of either platform or depot
+releases its contained tankers on their next update. Release checkpoints survive
+saves; exhausted platforms use the existing retirement/selection/bookkeeping path.
+Legacy delivery policy is normalized from cargo on entry. Save remains 25; W2 simulation revision is 43.
+
+Native checks pass 96 dead-source cases / 18,704 updates and 84 final-reservation/
+parent-loss cases / 3,930 updates. Source suites pass 6/8/184, with 38 full save
+checkpoints and a two-tanker release test. Eight actual-worker cases cover 25-load
+depletion, source loss before Return and both contained-parent destruction paths.
+Full Go suite: 121 top-level / 442 tests and subtests in 948.650s, no
+failures; optional corpus skipped. All 24 scoped native tools, additional trace
+runs, native/combat/campaign harness, vet, Python checks and build pass. Six empty
+rooms were checked before refresh; all eight endpoints return HTTP 200 and
+account/social/ladder hashes are unchanged. W2 prefix: `2239ed15af86`.
+
 PROJECT_STATUS.md records captures, supplied state and exclusions. Multi-source
 last-load interactions, larger simultaneous queues, full AI/death/list behavior,
 other movers, idle presentation and mission/audiovisual acceptance remain open.
 Restart open clients. Public deployment remains deferred.
+
+
+## W2 lumber checkpoint/search pass — 2026-11-15
+
+New timber jobs use native ordered retarget searches, tree-region claims,
+animation checkpoints, chopping sound/RNG and terrain mutation. Depot exits
+retain the queued remembered tree; idle loaded workers do not poll for a depot.
+Save 26 retains claim/work/sound/RNG; older jobs remain legacy until reissued.
+W2 simulation revision is 44, ID prefix `9b7c491b3969`. Restart clients.
+
+512 native searches and 48 arrived chopping sequences / 68,688 updates agree.
+Eight worker scenarios cover both factions/four terrain sets, Stop/reissue and
+repeated lumber-mill delivery. W2 source suite: 192 tests; three added full-save
+checkpoints bring the resource/navigation matrix to 41. Full configured Go suite:
+122 top-level / 451 tests and subtests in 950.189s, all pass, optional
+corpus skipped. The final save-only validator allowance was checked with source
+tests and a rebuilt worker run after that suite. All source packages, 25 scoped
+native tools, native/combat/campaign harness, vet, Python checks and build pass.
+Six rooms were empty before refresh; eight endpoints return HTTP 200 and
+account/social/ladder hashes remain unchanged.
 
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) and
 [maintenance/README.md](maintenance/README.md) for exact capture limits and
 evidence. Ground reservation/interruption scheduling, full shared random-stream
 consumers/mixer behavior, repair/follow, interacting resource/death/AI lifecycles
 and complete original sessions remain open. Public deployment remains deferred.
+
+
+## W2 repair work/Stop pass — 2026-11-15
+
+New repair jobs use order-27 target caches and original animation checkpoints,
+not four HP every simulation update. Building credit is shared: one gold and
+one lumber on every second successful callback. Completion, resource loss and
+target loss resolve at work checkpoints; Stop queues and prevents another heal.
+Save 27 preserves repair phase/queued Stop and target credit; old jobs remain
+legacy until reissued. W2 simulation revision is 45, ID prefix `d20b7bbbc9d4`.
+
+864 arrived original sequences / 37,368 updates agree across both factions,
+three building types, speed modifiers, cargo, credit and terminal/Stop states.
+Six real-worker cases check full repair/shared costs, exact normal-speed Stop
+followed by restart and two-worker resource exhaustion. W2 source suite: 200
+tests, with 44 resource/navigation/hold full-save checkpoints. Full configured
+Go suite: 123 top-level / 458 tests and subtests in 886.717s, all pass;
+optional corpus skipped. All source packages, 26 scoped native tools, the native/
+combat/campaign harness, vet, Python checks and app/helper build pass. Six rooms
+were empty before refresh; eight endpoints return HTTP 200 and account/social/
+ladder hashes are unchanged. Restart clients. Public deployment stays deferred.
 
 [PROJECT_STATUS.md](PROJECT_STATUS.md) and
 [maintenance/README.md](maintenance/README.md) record capture limits and evidence.

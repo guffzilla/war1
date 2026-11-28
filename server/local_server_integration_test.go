@@ -209,9 +209,12 @@ func TestLocalRankedMatchesPersistAcrossRestart(t *testing.T) {
 	if helper == "" || worker == "" {
 		t.Skip("set WCA_LOCAL_TEST_HELPER and WCA_LOCAL_TEST_WORKER")
 	}
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			data := os.Getenv("WCA_LADDER_TEST_WAR1_DATA")
+			if game == gameWarcraft2 {
+				data = os.Getenv("WCA_LADDER_TEST_WAR2_DATA")
+			}
 			if data == "" {
 				t.Skip("game data path not supplied")
 			}

@@ -17,7 +17,7 @@ func TestRealRankedWorkers(t *testing.T) {
 		t.Skip("set WCA_LADDER_TEST_EXE and the game data paths to run the installed-game integration test")
 	}
 	exe = filepath.Clean(exe)
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		for _, mode := range []string{"1v1", "2v2", "3v3", "4v4", "ffa"} {
 			t.Run(game+"/"+mode, func(t *testing.T) {
 				_, size, _ := ladderMode(mode)
@@ -26,6 +26,9 @@ func TestRealRankedWorkers(t *testing.T) {
 					ids[i] = string(rune('a' + i))
 				}
 				data := os.Getenv("WCA_LADDER_TEST_WAR1_DATA")
+				if game == gameWarcraft2 {
+					data = os.Getenv("WCA_LADDER_TEST_WAR2_DATA")
+				}
 				if data == "" {
 					t.Skip("game installation path not supplied")
 				}

@@ -44,3 +44,17 @@ This is a development package, not a release-clearance claim. The engine contain
 reverse-engineered behavior and extracted tables that require provenance and
 permission review before a public release. A player owning the game does not by
 itself grant permission to distribute the recreation or host its multiplayer.
+
+Warcraft II: choose Warcraft II or its map editor in Arena. On first use, Scan
+or Choose Folder locates a compatible Warcraft II Remastered installation.
+Confirm the displayed path. Arena prepares graphics and rules into your own
+application-data folder; its progress screen remains responsive and Escape
+cancels safely. The bundled offline preparation runtime supplies Python/Pillow;
+players do not install them. No original graphics are included in the package.
+The location is saved under wcarena/Warcraft Arena/war2-installation.json, and
+generated content/settings/saves live under its Runtime/warcraft2 directory.
+Advanced operators may override this runtime using arena.json (see arena/README).
+
+The package contains the unified application, both engines/editors, SDL, the
+network helper, FFmpeg and offline preparation tools. Live service deployment
+and Google/Discord provider configuration are still operator tasks.

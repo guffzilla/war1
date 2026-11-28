@@ -16,18 +16,21 @@ Settings_Page :: struct {
 }
 
 Settings_State :: struct {
+ upgrades,availability: []u8,
  w1_present: bool,
  w1_allowed: u32,
  w1_upgrades: [10][8]u8,
 }
+copy_bytes :: proc(src: []u8) -> []u8 {out:=make([]u8,len(src));copy(out,src);return out}
 capture_settings :: proc(d: ^maps.Document) -> Settings_State {
- return {d.warcraft1.present,d.warcraft1.allowed,d.warcraft1.upgrades}
+ return {copy_bytes(maps.Native_Section(d,"UGRD")),copy_bytes(maps.Native_Section(d,"ALOW")),d.warcraft1.present,d.warcraft1.allowed,d.warcraft1.upgrades}
 }
-free_settings :: proc(s: ^Settings_State) {s^={}}
+free_settings :: proc(s: ^Settings_State) {delete(s.upgrades);delete(s.availability);s^={}}
 restore_settings :: proc(d: ^maps.Document,s: Settings_State) {
- d.warcraft1.present=s.w1_present;d.warcraft1.allowed=s.w1_allowed;d.warcraft1.upgrades=s.w1_upgrades
+ if d.game_id=="warcraft2" {maps.Set_Native_Section(d,"UGRD",s.upgrades);maps.Set_Native_Section(d,"ALOW",s.availability)}
+ else {d.warcraft1.present=s.w1_present;d.warcraft1.allowed=s.w1_allowed;d.warcraft1.upgrades=s.w1_upgrades}
 }
-same_settings :: proc(a,z: Settings_State) -> bool {return a.w1_present==z.w1_present && a.w1_allowed==z.w1_allowed && a.w1_upgrades==z.w1_upgrades}
+same_settings :: proc(a,z: Settings_State) -> bool {return string(a.upgrades)==string(z.upgrades) && string(a.availability)==string(z.availability) && a.w1_present==z.w1_present && a.w1_allowed==z.w1_allowed && a.w1_upgrades==z.w1_upgrades}
 
 choose_settings :: proc(r: ^sdl.Renderer,font: ^ttf.Font,b: Backend,owner: int) -> int {
  scratch: mem.Dynamic_Arena;mem.dynamic_arena_init(&scratch);defer mem.dynamic_arena_destroy(&scratch)

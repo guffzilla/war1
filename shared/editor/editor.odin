@@ -27,14 +27,15 @@ object_fits :: proc(b: Backend,d: ^maps.Document,e: maps.Entity,skip: int=-1) ->
 }
 Backend :: struct {
  data: rawptr,
- native_pattern: cstring,
- import_native: proc(rawptr,string) -> (maps.Document,string),
  game_id: string,
  tiles: []Tile,
  kinds: []Kind,
  draw_tile: proc(rawptr,^sdl.Renderer,u16,sdl.FRect),
  draw_unit: proc(rawptr,^sdl.Renderer,maps.Entity,sdl.FRect),
  validate: proc(rawptr,^maps.Document) -> string,
+ native_pattern: cstring,
+ import_native: proc(rawptr,string) -> (maps.Document,string),
+ export_native: proc(^maps.Document,string) -> string,
  faction_kind: proc(int,int) -> int,
  structure: proc(rawptr,^maps.Document,int,int,int,int) -> string,
  can_place: proc(rawptr,^maps.Document,maps.Entity,int) -> string,
@@ -100,8 +101,8 @@ Choose_Tileset :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,game
 // Each edit stores one stroke's prior state. Bounded history avoids a full
 // document copy on every painted cell and supports both undo and redo.
 Cell_Change :: struct {index: int,before,after: Tile,before_wall_owner,after_wall_owner: u8}
-Edit :: struct {cells: [dynamic]Cell_Change,before,after: [dynamic]maps.Entity,objects: bool,structures: bool,before_roads,after_roads,before_walls,after_walls: [dynamic]maps.Line,metadata: bool,before_players,after_players: [8]maps.Player,before_resources,after_resources: [8]maps.Resources,dimensions: bool,before_width,before_height,after_width,after_height: int,before_tiles,after_tiles,before_flags,after_flags: [dynamic]u16,before_wall_owners,after_wall_owners: [dynamic]u8,renamed: bool,before_name,after_name: string,settings: bool,before_settings,after_settings: Settings_State,tileset: bool,before_era,after_era: int}
-free_edit :: proc(e: ^Edit) {delete(e.cells);delete(e.before);delete(e.after);delete(e.before_roads);delete(e.after_roads);delete(e.before_walls);delete(e.after_walls);delete(e.before_tiles);delete(e.after_tiles);delete(e.before_flags);delete(e.after_flags);delete(e.before_wall_owners);delete(e.after_wall_owners);delete(e.before_name);delete(e.after_name);free_settings(&e.before_settings);free_settings(&e.after_settings);e^={}}
+Edit :: struct {cells: [dynamic]Cell_Change,before,after: [dynamic]maps.Entity,objects: bool,structures: bool,before_roads,after_roads,before_walls,after_walls: [dynamic]maps.Line,metadata: bool,before_players,after_players: [8]maps.Player,before_resources,after_resources: [8]maps.Resources,dimensions: bool,before_width,before_height,after_width,after_height: int,before_tiles,after_tiles,before_flags,after_flags: [dynamic]u16,before_wall_owners,after_wall_owners: [dynamic]u8,renamed: bool,before_name,after_name: string,rules: bool,before_rules,after_rules: []u8,settings: bool,before_settings,after_settings: Settings_State,tileset: bool,before_era,after_era: int}
+free_edit :: proc(e: ^Edit) {delete(e.cells);delete(e.before);delete(e.after);delete(e.before_roads);delete(e.after_roads);delete(e.before_walls);delete(e.after_walls);delete(e.before_tiles);delete(e.after_tiles);delete(e.before_flags);delete(e.after_flags);delete(e.before_wall_owners);delete(e.after_wall_owners);delete(e.before_name);delete(e.after_name);delete(e.before_rules);delete(e.after_rules);free_settings(&e.before_settings);free_settings(&e.after_settings);e^={}}
 copy_units :: proc(src: []maps.Entity) -> [dynamic]maps.Entity {dst:=make([dynamic]maps.Entity);append(&dst,..src);return dst}
 copy_lines :: proc(src: []maps.Line) -> [dynamic]maps.Line {dst:=make([dynamic]maps.Line);append(&dst,..src);return dst}
 copy_u16 :: proc(src: []u16) -> [dynamic]u16 {dst:=make([dynamic]u16);append(&dst,..src);return dst}
@@ -113,6 +114,7 @@ apply_edit :: proc(d: ^maps.Document,e: ^Edit,redo: bool) {
  if e.structures {clear(&d.roads);clear(&d.walls);append(&d.roads,..(e.after_roads[:] if redo else e.before_roads[:]));append(&d.walls,..(e.after_walls[:] if redo else e.before_walls[:]))}
  if e.metadata {d.players=e.after_players if redo else e.before_players;d.resources=e.after_resources if redo else e.before_resources}
  if e.renamed {delete(d.name);d.name=strings.clone(e.after_name if redo else e.before_name)}
+ if e.rules {maps.Set_Native_Section(d,"UDTA",e.after_rules if redo else e.before_rules)}
  if e.settings {restore_settings(d,e.after_settings if redo else e.before_settings)}
  if e.tileset {d.era=e.after_era if redo else e.before_era}
  if e.dimensions {
@@ -131,7 +133,7 @@ commit_edit :: proc(history: ^[dynamic]Edit,cursor: ^int,stroke: ^Edit,saved_cur
   same:=true;for e,i in stroke.before {if e!=stroke.after[i] {same=false;break}}
   if same {stroke.objects=false;delete(stroke.before);delete(stroke.after);stroke.before=nil;stroke.after=nil}
  }
- if len(stroke.cells)==0 && !stroke.objects && !stroke.metadata && !stroke.structures && !stroke.dimensions && !stroke.renamed && !stroke.settings && !stroke.tileset {return}
+ if len(stroke.cells)==0 && !stroke.objects && !stroke.metadata && !stroke.structures && !stroke.dimensions && !stroke.renamed && !stroke.rules && !stroke.settings && !stroke.tileset {return}
  if saved_cursor^>cursor^ {saved_cursor^=-1}
  for i in cursor^..<len(history^) {free_edit(&history^[i])}
  resize(history,cursor^);append(history,stroke^);stroke^={};cursor^+=1
@@ -165,6 +167,7 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
  zoom:=f32(24);cx,cy:=f32(0),f32(0)
  dirty,painting,dialog_open,save_dialog,play_after_save,confirm_exit:=false,false,false,false,false,false
  name_edit:=false
+ export_dialog:=false
  path:=strings.clone(initial_path);defer delete(path)
  message: string
  status_text: [512]u8
@@ -175,6 +178,7 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
  defer delete(default_directory)
  filters:=[1]sdl.DialogFileFilter{{"Warcraft Arena Map","wcamap"}}
  open_filters:=[1]sdl.DialogFileFilter{{"Supported Maps",b.native_pattern if b.native_pattern!=nil else "wcamap"}}
+ export_filters:=[1]sdl.DialogFileFilter{{"Warcraft II PUD","pud"}}
  history:=make([dynamic]Edit);defer {for &e in history {free_edit(&e)};delete(history)}
  cursor,saved_cursor:=0,0;stroke: Edit
  defer free_edit(&stroke)
@@ -203,18 +207,18 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
     if chosen!="" {
      if save_dialog {
       target:=chosen
-      extension:=".wcamap"
+      extension:=".pud" if export_dialog else ".wcamap"
       if !strings.has_suffix(strings.to_lower(target,context.temp_allocator),extension) {target=fmt.tprintf("%s%s",target,extension)}
       message=b.validate(b.data,d)
-      if message=="" {message=maps.Save(d,target)}
+      if message=="" {message=b.export_native(d,target) if export_dialog else maps.Save(d,target)}
       if message=="" {
-       delete(path);path=strings.clone(target);dirty=false;saved_cursor=cursor
-       message="Map saved."
+       if !export_dialog {delete(path);path=strings.clone(target);dirty=false;saved_cursor=cursor}
+       message="Native map exported." if export_dialog else "Map saved."
        if play_after_save {return strings.clone(path)}
       }
      } else {
-      loaded: maps.Document;error: string
       native:=!strings.has_suffix(strings.to_lower(chosen,context.temp_allocator),".wcamap")
+      loaded: maps.Document;error: string
       if native && b.import_native!=nil {loaded,error=b.import_native(b.data,chosen)} else {loaded,error=maps.Load(chosen,b.game_id)}
       switched:=false
       if error=="" && loaded.era!=d.era {
@@ -245,6 +249,8 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
     key:=event.key.scancode
     if key==.ESCAPE {if name_edit {name_edit=false} else if sampling || terrain_selecting {sampling=false;terrain_selecting=false;painting=false} else if tool==6 || tool==8 || box_selecting || area_selecting {tool=3;box_selecting=false;area_selecting=false;painting=false} else {action=6}}
     if key==.F5 {action=2};if key==.F6 {action=3}
+    if key==.F7 && b.export_native!=nil {action=10}
+    if key==.F8 && b.property_change!=nil {action=15}
     if key==.F9 && len(b.settings)>0 {action=16}
     if key==.F10 && b.load_tileset!=nil {action=17}
     if key==.S && event.key.mod & {.LCTRL,.RCTRL} != {} {action=2}
@@ -327,8 +333,10 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
      for i in 0..<6 {if inside({12+f32(i)*126,12,118,36},x,y) {action=i+1}}
      if inside({775,12,105,36},x,y) {action=7};if inside({890,12,105,36},x,y) {action=8}
      if inside({1010,12,258,36},x,y) {action=9}
+     if inside({1090,740,178,32},x,y) && b.export_native!=nil {action=10}
      if inside({938,740,140,32},x,y) {grid=!grid}
      if tool!=0 && inside({310,740,180,32},x,y) {tool=7;area_ready=false;area_selecting=false;selected=-1;clear(&selection)}
+     if inside({555,58,108,32},x,y) && b.property_change!=nil {action=15}
      if inside({670,58,110,32},x,y) && len(b.settings)>0 {action=16}
      if inside({310,58,225,32},x,y) && b.load_tileset!=nil {action=17}
      if tool==0 {
@@ -346,12 +354,16 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
      if inside({82,104,62,32},x,y) {tool=1;choice=0;page=0}
      if inside({152,104,62,32},x,y) {tool=3}
      if inside({222,104,62,32},x,y) {tool=2}
-     if inside({12,148,276,32},x,y) {owner=(owner+1)%5}
-     playable_owner:=owner<4
+     if inside({12,148,276,32},x,y) {owner=(owner+1)%5 if b.game_id=="warcraft1" else 0 if owner==15 else 15 if owner==7 else owner+1}
+     playable_owner:=owner<(4 if b.game_id=="warcraft1" else 8)
      if tool==0 && inside({12,188,276,32},x,y) && b.tile_category!=nil {category=(category+1)%8;page=0}
+     if tool==0 && category==6 && b.game_id=="warcraft2" && (inside({12,228,132,32},x,y) || inside({152,228,132,32},x,y)) {
+      wanted_group:=11 if x<148 else 12
+      for tile,i in b.tiles {if int(tile.id>>4)==wanted_group {choice=i;for visible,j in visible_tiles {if visible==i {page=j/20;break}};break}}
+     }
      if playable_owner && tool!=0 {
       p:=&d.players[owner]
-      if inside({12,188,132,32},x,y) {p.control=(p.control+1)%3;dirty=true}
+      if inside({12,188,132,32},x,y) {p.control=(p.control+1)%(4 if b.game_id=="warcraft2" else 3);dirty=true}
       if inside({152,188,132,32},x,y) {
        p.race=1-p.race;dirty=true
        if b.faction_kind!=nil {
@@ -361,14 +373,16 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
        }
       }
       if inside({12,228,132,32},x,y) {p.team=(p.team+1)%8;dirty=true}
+      if inside({152,228,132,32},x,y) && b.game_id=="warcraft2" {p.ai=(p.ai+1)%256;dirty=true}
      }
      if tool==3 && selected>=0 && selected<len(d.units) {
       if inside({12,290,276,32},x,y) || inside({12,330,276,32},x,y) {
        stroke.objects=true;stroke.before=copy_units(d.units[:])
        if y<325 {for index in selection {d.units[index].owner=owner}} else {
-        delta:=1000;if sdl.GetModState() & {.LSHIFT,.RSHIFT}!={} {delta=-delta}
+        delta:=1 if b.game_id=="warcraft2" else 1000;if sdl.GetModState() & {.LSHIFT,.RSHIFT}!={} {delta=-delta}
         for index in selection {
-         d.units[index].value=clamp(d.units[index].value+delta,0,65535)
+         if b.game_id=="warcraft2" {d.units[index].value=(d.units[index].value&0xff00)|clamp((d.units[index].value&255)+delta,0,255)}
+         else {d.units[index].value=clamp(d.units[index].value+delta,0,65535)}
         }
        }
        stroke.after=copy_units(d.units[:]);commit_edit(&history,&cursor,&stroke,&saved_cursor);dirty=true
@@ -386,6 +400,7 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
       delta:=1000;if sdl.GetModState() & {.LSHIFT,.RSHIFT}!={} {delta=-1000}
       if resource==0 {d.resources[owner].gold=clamp(d.resources[owner].gold+delta,0,1000000)}
       if resource==1 {d.resources[owner].lumber=clamp(d.resources[owner].lumber+delta,0,1000000)}
+      if resource==2 && b.game_id=="warcraft2" {d.resources[owner].oil=clamp(d.resources[owner].oil+delta,0,1000000)}
       dirty=true
      }}}
      if inside({12,684,124,32},x,y) {page=max(0,page-1)}
@@ -463,10 +478,23 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
     }
     selected=-1;clear(&selection);box_selecting=false;terrain_selecting=false
     minimap_dirty=true
+    if message=="" && b.property_change!=nil {message=b.validate(b.data,d)}
+   }
+   if action==15 && b.property_change!=nil {
+    painting=false;terrain_selecting=false;box_selecting=false;name_edit=false;commit_edit(&history,&cursor,&stroke,&saved_cursor)
+    rules_edit:=Edit{rules=true}
+    original:=maps.Native_Section(d,"UDTA");rules_edit.before_rules=make([]u8,len(original));copy(rules_edit.before_rules,original)
+    initial:=b.kinds[choice].id if tool==1 && choice<len(b.kinds) else d.units[selected].kind if selected>=0 && selected<len(d.units) else 0
+    accepted:=edit_properties(window,r,font,b,d,initial)
+    if accepted {
+     current:=maps.Native_Section(d,"UDTA");rules_edit.after_rules=make([]u8,len(current));copy(rules_edit.after_rules,current)
+     if string(rules_edit.before_rules)!=string(rules_edit.after_rules) {commit_edit(&history,&cursor,&rules_edit,&saved_cursor);message="Unit properties updated. Ctrl+Z restores the previous rules."} else {free_edit(&rules_edit)}
+    } else {maps.Set_Native_Section(d,"UDTA",rules_edit.before_rules);free_edit(&rules_edit)}
+    validation:=b.validate(b.data,d);if validation!="" {message=validation}
    }
    if action==16 && len(b.settings)>0 {
     painting=false;terrain_selecting=false;box_selecting=false;name_edit=false;commit_edit(&history,&cursor,&stroke,&saved_cursor)
-    player:=owner if owner<4 else 0
+    player:=owner if owner<(4 if b.game_id=="warcraft1" else 8) else 0
     if b.settings_prepare!=nil {b.settings_prepare(b.data,player)}
     page_index:=choose_settings(r,font,b,player)
     message="Settings closed."
@@ -497,9 +525,9 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
    if action==9 {
     painting=false;commit_edit(&history,&cursor,&stroke,&saved_cursor)
     decrement:=sdl.GetModState() & {.LSHIFT,.RSHIFT}!={}
-    size:=d.width+(32 if !decrement else -32)
+    size:=d.width+((32 if !decrement else -32) if b.game_id=="warcraft1" else (16 if !decrement else -16))
     if d.width!=d.height {size=min(128,max(d.width,d.height)) if !decrement else min(128,max(16,min(d.width,d.height)))}
-    if size<32 || size>128 {message="Choose 32, 64, 96 or 128 tiles square.";continue}
+    if size<(32 if b.game_id=="warcraft1" else 16) || size>128 {message="Choose 32, 64, 96 or 128 tiles square." if b.game_id=="warcraft1" else "Native Warcraft II maps range from 16 to 128 tiles square.";continue}
     fits:=true
     for e in d.units {for k in b.kinds {if k.id==e.kind && (e.x+k.w>size || e.y+k.h>size) {fits=false}}}
     for lines in ([]([]maps.Line){d.roads[:],d.walls[:]}) {for line in lines {if max(line.x1,line.x2)>=size || max(line.y1,line.y2)>=size {fits=false}}}
@@ -523,18 +551,18 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
     message=fmt.tprintf("Square map resized to %d x %d. Ctrl+Z restores the previous size.",size,size)
     minimap_dirty=true
    }
-   if action==2 || action==3 || action==4 || action==5 {
+   if action==2 || action==3 || action==4 || action==5 || action==10 {
     painting=false;commit_edit(&history,&cursor,&stroke,&saved_cursor)
     if action==3 {message=maps.Playable(d);if message!="" {continue}}
     if action==4 && dirty {message="Save changes before opening another map.";continue}
-    save_dialog=action!=4;play_after_save=action==3
-    if save_dialog && path!="" && action!=5 {
+    save_dialog=action!=4;play_after_save=action==3;export_dialog=action==10
+    if save_dialog && path!="" && action!=5 && !export_dialog {
      message=b.validate(b.data,d);if message=="" {message=maps.Save(d,path)}
      if message=="" {dirty=false;saved_cursor=cursor;message="Map saved.";if play_after_save {return strings.clone(path)}}
     } else {
      sync.lock(&dialog.mutex);dialog.done=false;dialog.failed=false;dialog.path={};sync.unlock(&dialog.mutex)
      dialog_open=true
-     if save_dialog {sdl.ShowSaveFileDialog(dialog_callback,&dialog,window,raw_data(filters[:]),1,default_directory)}
+     if save_dialog {sdl.ShowSaveFileDialog(dialog_callback,&dialog,window,raw_data(export_filters[:] if export_dialog else filters[:]),1,default_directory)}
      else {sdl.ShowOpenFileDialog(dialog_callback,&dialog,window,raw_data(open_filters[:]),1,default_directory,false)}
     }
    }
@@ -577,7 +605,7 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
      overlap:=false
      for e in d.units {for existing in b.kinds {if existing.id==e.kind && tx<e.x+existing.w && tx+kind.w>e.x && ty<e.y+existing.h && ty+kind.h>e.y {overlap=true;break}}}
      if overlap {message="Object footprints overlap. Erase the existing object first.";continue}
-     if len(d.units)>=200 {message="Map object limit reached.";continue}
+     if len(d.units)>=(200 if b.game_id=="warcraft1" else 10000) {message="Map object limit reached.";continue}
      value:=30000 if b.game_id=="warcraft1" && kind.id==50 else 0
      stroke.objects=true;stroke.before=copy_units(d.units[:]);append(&d.units,maps.Entity{tx,ty,kind.id,owner,value});stroke.after=copy_units(d.units[:]);dirty=true
     } else if tool==2 && event.type==.MOUSE_BUTTON_DOWN {
@@ -660,28 +688,34 @@ Run :: proc(window: ^sdl.Window,r: ^sdl.Renderer,font: ^ttf.Font,initial_backend
   labels:=[6]string{"New","Save (F5)","Play (F6)","Open","Save As","Back"}
   for value,i in labels {button(r,font,{12+f32(i)*126,12,118,36},value)}
   button(r,font,{775,12,105,36},"Undo");button(r,font,{890,12,105,36},"Redo")
-  button(r,font,{1010,12,258,36},fmt.tprintf("%d x %d  %s",d.width,d.height,"+32 / Shift-click -32"))
+  button(r,font,{1010,12,258,36},fmt.tprintf("%d x %d  %s",d.width,d.height,"+16 / Shift-click -16" if b.game_id=="warcraft2" else "+32 / Shift-click -32"))
   button(r,font,{12,58,276,32},fmt.tprintf("%s%s",d.name,"_" if name_edit else " *" if dirty else ""),name_edit)
   if b.load_tileset!=nil {button(r,font,{310,58,225,32},fmt.tprintf("%s (F10)",b.tilesets[d.era]))} else {text(r,font,310,66,fmt.tprintf("Tileset %d",d.era))}
+  if b.property_change!=nil {button(r,font,{555,58,108,32},"Units (F8)")}
   if len(b.settings)>0 {button(r,font,{670,58,110,32},"Tech (F9)")}
   if owner<8 {
    resource:=d.resources[owner]
    button(r,font,{800,58,148,32},fmt.tprintf("Gold: %d",resource.gold))
    button(r,font,{956,58,148,32},fmt.tprintf("Wood: %d",resource.lumber))
+   if b.game_id=="warcraft2" {button(r,font,{1112,58,148,32},fmt.tprintf("Oil: %d",resource.oil))}
   }
   sidebar_clip:=sdl.Rect{0,100,288,672};_=sdl.SetRenderClipRect(r,&sidebar_clip)
   button(r,font,{12,104,62,32},"Tiles",tool==0);button(r,font,{82,104,62,32},"Units",tool==1);button(r,font,{152,104,62,32},"Select",tool==3);button(r,font,{222,104,62,32},"Erase",tool==2)
-  neutral:=owner==4
+  neutral:=owner==(4 if b.game_id=="warcraft1" else 15)
   button(r,font,{12,148,276,32},"Owner: Neutral (click to change)" if neutral else fmt.tprintf("Owner: Player %d (click to change)",owner+1))
   if tool==0 {
    categories:=TERRAIN_CATEGORIES
    button(r,font,{12,188,276,32},categories[category])
-text(r,font,12,234,fmt.tprintf("%d native tiles",len(visible_tiles)))
-  } else if owner<4 {
+   if category==6 && b.game_id=="warcraft2" {
+    button(r,font,{12,228,132,32},"Human Wall",choice<len(b.tiles) && b.tiles[choice].id>>4==11)
+    button(r,font,{152,228,132,32},"Orc Wall",choice<len(b.tiles) && b.tiles[choice].id>>4==12)
+   } else {text(r,font,12,234,fmt.tprintf("%d native tiles",len(visible_tiles)))}
+  } else if owner<(4 if b.game_id=="warcraft1" else 8) {
    p:=d.players[owner]
    button(r,font,{12,188,132,32},"Human" if p.control==0 else "Computer" if p.control==1 else "Closed" if p.control==2 else "Neutral")
    button(r,font,{152,188,132,32},"Human race" if p.race==0 else "Orc race")
    button(r,font,{12,228,132,32},fmt.tprintf("Team %d",p.team+1))
+   if b.game_id=="warcraft2" {button(r,font,{152,228,132,32},fmt.tprintf("AI %d",p.ai))}
   }
   count:=len(visible_tiles) if tool==0 else len(b.kinds)
   page=clamp(page,0,max(0,(count-1)/20))
@@ -699,7 +733,7 @@ text(r,font,12,234,fmt.tprintf("%d native tiles",len(visible_tiles)))
    if selected>=0 && selected<len(d.units) {
     e:=d.units[selected];text(r,font,12,270,kind_for(b,e.kind).name if len(selection)==1 else fmt.tprintf("%d objects selected",len(selection)))
     button(r,font,{12,290,276,32},fmt.tprintf("Assign selection to Player %d",owner+1) if !neutral else "Assign selection to Neutral")
-    button(r,font,{12,330,276,32},fmt.tprintf("Value: %d (+ / Shift -)",e.value))
+    button(r,font,{12,330,276,32},fmt.tprintf("Value: %d (+ / Shift -)",e.value&255) if b.game_id=="warcraft2" else fmt.tprintf("Value: %d (+ / Shift -)",e.value))
    } else {text(r,font,12,280,"Drag empty ground to select a box");text(r,font,12,310,"Shift-click adds or removes objects");text(r,font,12,340,"Ctrl+A selects all objects")}
    button(r,font,{12,370,84,32},"Copy");button(r,font,{104,370,84,32},"Cut");button(r,font,{196,370,84,32},"Paste")
    text(r,font,12,410,"Drag selection / Delete removes")
@@ -804,6 +838,7 @@ text(r,font,12,234,fmt.tprintf("%d native tiles",len(visible_tiles)))
    text(r,font,678,747,"Arrows pan / Wheel zoom")
   } else {button(r,font,{310,740,180,32},"Area copy (H)",tool==7 || tool==8);text(r,font,502,747,"Ctrl+C/X/V / G grid")}
   button(r,font,{938,740,140,32},"Grid: On (G)" if grid else "Grid: Off (G)",grid)
+  if b.export_native!=nil {button(r,font,{1090,740,178,32},"Export PUD (F7)")}
   text(r,font,12,776,message)
   // Status messages often come from the frame's temporary allocator. Retain
   // their bytes before resetting it so the next frame never reads freed text.

@@ -123,7 +123,7 @@ account_start :: proc() -> bool {
 }
 account_request :: proc(op: string,provider: string="") {
  if account_busy || !account_start() {return}
- bytes,err:=json.marshal(struct {op,auth,provider,name,game_id,mode,map_id: string}{op,account_auth,provider,string(account_name_input[:account_name_length]),"warcraft1",LADDER_MODES[ladder_mode],ladder_map_id()})
+ bytes,err:=json.marshal(struct {op,auth,provider,name,game_id,mode,map_id: string}{op,account_auth,provider,string(account_name_input[:account_name_length]),"warcraft1" if ladder_game==0 else "warcraft2",LADDER_MODES[ladder_mode],ladder_map_id()})
  if err!=nil {return}
  account_busy=true
  sync.lock(&account_mutex);account_pending=bytes;sync.unlock(&account_mutex)

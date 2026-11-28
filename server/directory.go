@@ -159,7 +159,7 @@ func runDirectory(ctx context.Context, args []string) error {
 	})
 	mux.HandleFunc("GET /v1/games", func(w http.ResponseWriter, r *http.Request) {
 		game := r.URL.Query().Get("game_id")
-		if game != "" && game != gameWarcraft1 {
+		if game != "" && game != gameWarcraft1 && game != gameWarcraft2 {
 			problem(w, 400, "invalid game")
 			return
 		}

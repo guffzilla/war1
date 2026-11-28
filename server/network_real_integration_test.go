@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -19,6 +21,9 @@ func realNetworkPaths(t *testing.T, game string) (string, string) {
 	t.Helper()
 	exe := os.Getenv("WCA_LADDER_TEST_EXE")
 	key := "WCA_LADDER_TEST_WAR1_DATA"
+	if game == gameWarcraft2 {
+		key = "WCA_LADDER_TEST_WAR2_DATA"
+	}
 	data := os.Getenv(key)
 	if exe == "" || data == "" {
 		t.Skip("installed game worker paths not provided")
@@ -26,7 +31,7 @@ func realNetworkPaths(t *testing.T, game string) (string, string) {
 	return filepath.Clean(exe), filepath.Clean(data)
 }
 func TestCasualRealWorkersContinueAfterLeaveAndTimeout(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			exe, data := realNetworkPaths(t, game)
 			ctx, cancel := context.WithCancel(context.Background())
@@ -168,7 +173,7 @@ func TestLANHostClientCanExitWhileGatewayKeepsRunning(t *testing.T) {
 	if service == "" {
 		t.Skip("set WCA_NETWORK_TEST_EXE for detached LAN integration")
 	}
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			exe, data := realNetworkPaths(t, game)
 			listener, err := net.Listen("tcp4", "127.0.0.1:0")
@@ -225,6 +230,9 @@ func TestLANHostClientCanExitWhileGatewayKeepsRunning(t *testing.T) {
 				t.Fatal(err)
 			}
 			mapID := ""
+			if game == gameWarcraft2 {
+				mapID = state.Lobby.Maps[state.Lobby.Settings.Map].ID
+			}
 			for i, token := range tokens {
 				if err = peer.request("PATCH", b.server, "/v1/player", token, map[string]any{"race": state.Lobby.Players[i].Race, "team": i, "ready": true, "map_id": mapID}, nil); err != nil {
 					t.Fatal(err)
@@ -267,13 +275,133 @@ func TestLANHostClientCanExitWhileGatewayKeepsRunning(t *testing.T) {
 	}
 }
 
+func TestRealWarcraft2WorkerLoadsMyMapsAndArenaFormat(t *testing.T) {
+	exe, data := realNetworkPaths(t, gameWarcraft2)
+	root := t.TempDir()
+	t.Setenv("WCA_MAPS_DIR", root)
+	folder := filepath.Join(root, "Maps", gameWarcraft2, "Nested")
+	if err := os.MkdirAll(folder, 0700); err != nil {
+		t.Fatal(err)
+	}
+	var original []byte
+	err := filepath.WalkDir(filepath.Join(data, "Maps"), func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.EqualFold(filepath.Ext(path), ".pud") {
+			original, err = os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			return filepath.SkipAll
+		}
+		return err
+	})
+	if err != nil || len(original) == 0 {
+		t.Fatal("no native fixture", err)
+	}
+	if err = os.WriteFile(filepath.Join(folder, "NativeCopy.pud"), original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	sections := map[string][]byte{}
+	chunks := []map[string]any{}
+	for offset := 0; offset+8 <= len(original); {
+		tag := string(original[offset : offset+4])
+		n := int(binary.LittleEndian.Uint32(original[offset+4 : offset+8]))
+		offset += 8
+		if n > len(original)-offset {
+			t.Fatal("invalid fixture")
+		}
+		payload := original[offset : offset+n]
+		sections[tag] = payload
+		values := make([]int, len(payload))
+		for i, b := range payload {
+			values[i] = int(b)
+		}
+		chunks = append(chunks, map[string]any{"tag": tag, "data": values})
+		offset += n
+	}
+	dim := sections["DIM "]
+	if len(dim) != 4 {
+		t.Fatal("missing dimensions")
+	}
+	width, height := int(binary.LittleEndian.Uint16(dim)), int(binary.LittleEndian.Uint16(dim[2:]))
+	tiles, flags := make([]uint16, width*height), make([]uint16, width*height)
+	for i := range tiles {
+		tiles[i] = binary.LittleEndian.Uint16(sections["MTXM"][i*2:])
+		if len(sections["SQM "]) == len(tiles)*2 {
+			flags[i] = binary.LittleEndian.Uint16(sections["SQM "][i*2:])
+		}
+	}
+	units := []map[string]int{}
+	for raw := sections["UNIT"]; len(raw) >= 8; raw = raw[8:] {
+		units = append(units, map[string]int{"x": int(binary.LittleEndian.Uint16(raw)), "y": int(binary.LittleEndian.Uint16(raw[2:])), "kind": int(raw[4]), "owner": int(raw[5]), "value": int(binary.LittleEndian.Uint16(raw[6:]))})
+	}
+	doc := map[string]any{"version": 1, "game_id": gameWarcraft2, "name": "ArenaCopy", "width": width, "height": height, "era": int(binary.LittleEndian.Uint16(sections["ERA "])), "tiles": tiles, "flags": flags, "units": units, "native_chunks": chunks}
+	arena, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(folder, "ArenaCopy.wcamap"), arena, 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	worker, err := startWorker(ctx, exe, data, gameWarcraft2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer worker.close()
+	info, err := worker.call(ctx, map[string]string{"op": "info"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nativeFound := false
+	var custom *workerMap
+	for i := range info.Maps {
+		m := &info.Maps[i]
+		if m.Name == "NativeCopy" {
+			nativeFound = true
+		}
+		if m.Name == "ArenaCopy" {
+			custom = m
+		}
+	}
+	if !nativeFound || custom == nil || custom.ID != hashText(string(arena)) {
+		t.Fatal("My Maps catalog is missing a supported format")
+	}
+	var players [8]player
+	count := 0
+	army := 0
+	for ; army < 2; army++ {
+		for slot, ok := range custom.slotsForArmy(uint8(army)) {
+			if ok {
+				players[slot] = player{Occupied: true, Race: custom.Races[slot], Team: uint8(count), Name: "Test"}
+				count++
+				if count == 2 {
+					break
+				}
+			}
+		}
+		if count == 2 {
+			break
+		}
+		players = [8]player{}
+		count = 0
+	}
+	if count != 2 {
+		t.Fatal("native map fixture cannot seat two players")
+	}
+	started, err := worker.call(ctx, map[string]any{"op": "start", "map_id": custom.ID, "map_index": 0, "speed": 5, "army": army, "players": players, "seed": 1})
+	if err != nil || started.MapID != custom.ID {
+		t.Fatal("Arena map could not start by content ID", err, started.MapID)
+	}
+}
+
 func TestRealHelperEOFCanRejoinCasualSeat(t *testing.T) {
 	exe := os.Getenv("WCA_NETWORK_TEST_EXE")
 	if exe == "" {
 		t.Skip("set WCA_NETWORK_TEST_EXE for helper lifecycle test")
 	}
 	t.Setenv("WCA_REJOIN_DIR", t.TempDir())
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			g := recoveryGame(game)
 			gateway := httptest.NewServer(g.handler())
@@ -330,5 +458,97 @@ func TestRealHelperEOFCanRejoinCasualSeat(t *testing.T) {
 				t.Fatal("helper restart changed seats", first, second)
 			}
 		})
+	}
+}
+
+func TestRealWarcraft2CatalogSkipsBadMapsAndSupportsWideIndices(t *testing.T) {
+	exe, data := realNetworkPaths(t, gameWarcraft2)
+	root := t.TempDir()
+	t.Setenv("WCA_MAPS_DIR", root)
+	folder := filepath.Join(root, "Maps", gameWarcraft2)
+	if err := os.MkdirAll(folder, 0700); err != nil {
+		t.Fatal(err)
+	}
+	var native []byte
+	err := filepath.WalkDir(filepath.Join(data, "Maps"), func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.EqualFold(filepath.Ext(path), ".pud") {
+			native, err = os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			return filepath.SkipAll
+		}
+		return err
+	})
+	if err != nil || len(native) == 0 {
+		t.Fatal("native map fixture unavailable", err)
+	}
+	for i := 0; i < 300; i++ {
+		// An unknown native section gives each fixture an independent content ID
+		// while preserving the original map's terrain, starts and unit records.
+		content := append([]byte(nil), native...)
+		content = append(content, 'A', 'U', 'D', 'T', 4, 0, 0, 0, byte(i), byte(i>>8), 0, 0)
+		if err = os.WriteFile(filepath.Join(folder, fmt.Sprintf("Wide-%04d.pud", i)), content, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = os.WriteFile(filepath.Join(folder, "Broken.wcamap"), []byte(`{"version":1}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(folder, "Broken.pud"), []byte("not a PUD"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	g := &gameService{ctx: ctx, gameID: gameWarcraft2, workerPath: exe, dataDir: data}
+	if err = g.prepareContent(); err != nil {
+		t.Fatal("bad custom map blocked gateway", err)
+	}
+	if len(g.maps) <= 300 {
+		t.Fatal("wide catalog was truncated", len(g.maps))
+	}
+	var chosen workerMap
+	found := false
+	for _, m := range g.maps {
+		if m.Index > 255 && strings.HasPrefix(m.Name, "Wide-") {
+			n := 0
+			for _, enabled := range m.Slots {
+				if enabled {
+					n++
+				}
+			}
+			if n >= 2 {
+				chosen = m
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no selectable map beyond old 8-bit boundary")
+	}
+	var players [8]player
+	count := 0
+	for slot, enabled := range chosen.Slots {
+		if enabled {
+			players[slot] = player{Occupied: true, Name: "Test", Race: chosen.Races[slot], Team: uint8(count)}
+			count++
+			if count == 2 {
+				break
+			}
+		}
+	}
+	worker, err := startWorker(ctx, exe, data, gameWarcraft2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer worker.close()
+	info, err := worker.call(ctx, map[string]string{"op": "info"})
+	if err != nil || info.SkippedMaps != 2 || len(info.Warnings) != 2 {
+		t.Fatal("invalid maps were not isolated with diagnostics", err, info.SkippedMaps)
+	}
+	started, err := worker.call(ctx, map[string]any{"op": "start", "map_index": chosen.Index, "players": players, "speed": 5, "army": 0, "seed": 1})
+	if err != nil || started.MapID != chosen.ID {
+		t.Fatal("wide numeric map index loaded wrong scenario", chosen.Index, err)
 	}
 }

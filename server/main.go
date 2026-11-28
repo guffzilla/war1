@@ -209,6 +209,10 @@ func main() {
 	defer cancel()
 	var err error
 	switch os.Args[1] {
+	case "prepare-war2":
+		err = runPrepareWar2(ctx, os.Args[2:])
+	case "locate-war2":
+		err = runLocateWar2(os.Args[2:])
 	case "audit-map":
 		err = runMapAudit(os.Args[2:])
 	case "auth":

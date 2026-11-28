@@ -752,7 +752,7 @@ func runBridge(ctx context.Context, args []string) error {
 				if e == nil {
 					var profile map[string]json.RawMessage
 					if json.Unmarshal(res.Social, &profile) == nil {
-						files := listReplays(gameWarcraft1)
+						files := append(listReplays(gameWarcraft1), listReplays(gameWarcraft2)...)
 						replays, _ := json.Marshal(files)
 						profile["replays"] = replays
 						res.Social, e = json.Marshal(profile)

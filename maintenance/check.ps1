@@ -7,7 +7,7 @@ try {
     New-Item -ItemType Directory -Path (Join-Path $taskRoot 'analysis') -Force | Out-Null
     & $odin check arena
     if ($LASTEXITCODE -ne 0) { throw 'Arena type check failed.' }
-    foreach ($module in @('arena', 'games/warcraft1', 'shared/maps', 'shared/editor', 'shared/hotkeys', 'shared/feedback', 'shared/process', 'shared/transition', 'shared/cursors', 'maintenance/network_buffers')) {
+    foreach ($module in @('arena', 'games/warcraft1', 'games/warcraft2', 'shared/maps', 'shared/editor', 'shared/hotkeys', 'shared/feedback', 'shared/process', 'shared/transition', 'shared/cursors', 'maintenance/network_buffers')) {
         & $odin test $module '-out:analysis/source-check.exe' '-define:ODIN_TEST_THREADS=1'
         if ($LASTEXITCODE -ne 0) { throw "Odin tests failed: $module" }
     }

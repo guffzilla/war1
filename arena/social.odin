@@ -26,7 +26,7 @@ social_player_total: int
 social_lists: [3][256][25]u8 // friends, incoming requests, ignored
 social_list_counts: [3]int
 social_tab,social_selected,social_page: int
-social_channel: int // 0 general, 1 Warcraft I, 3 direct message
+social_channel: int // 0 general, 1 Warcraft I, 2 Warcraft II, 3 direct message
 social_dm_peer: [25]u8
 social_dms: [16][25]u8
 social_dm_count: int
@@ -132,7 +132,7 @@ social_request :: proc(op: string,target: string="",text: string="",action: stri
   return
  }
  if !account_start() {return}
- channel:="general";if social_channel==1 {channel="warcraft1"} else if social_channel==3 {channel="dm"}
+ channel:="general";if social_channel==1 {channel="warcraft1"} else if social_channel==2 {channel="warcraft2"} else if social_channel==3 {channel="dm"}
  request_target:=target
  if op=="social_poll" {request_target="";if social_channel==3 {request_target=ladder_text(social_dm_peer[:])}}
  if op=="social_message" {request_target="";if social_channel==3 {request_target=ladder_text(social_dm_peer[:])}}
@@ -246,12 +246,12 @@ social_draw :: proc(present: bool=true) {
  label("LOCAL TEST ROOM - simulated players" if test_mode else "LOCAL TEST ROOM - persistent profiles" if local_mode else "Shared chat - Warcraft I & II",48,82,0,gold if test_mode || local_mode else muted)
  box({44,122,190,520},{15,23,33});border({44,122,190,520},{63,67,68})
  label("CHANNELS",58,136,0,gold)
- channels:=[2]string{"#  general","#  warcraft-i"}
+ channels:=[3]string{"#  general","#  warcraft-i","#  warcraft-ii"}
  for name,i in channels {rect:=sdl.FRect{52,164+f32(i)*34,174,30};box(rect,{62,53,39} if social_channel==i else {24,33,43});label(name,64,rect.y+6,0,ivory)}
  label("DIRECT MESSAGES",58,278,0,muted)
  for i in 0..<min(10,social_dm_count) {name:=ladder_text(social_dms[i][:]);rect:=sdl.FRect{52,302+f32(i)*27,174,24};box(rect,{62,53,39} if social_channel==3 && ladder_text(social_dm_peer[:])==name else {24,33,43});label(fmt.tprintf("@ %s",social_trim(name,17)),62,rect.y+4,0,ivory)}
  box({246,122,626,464},{15,23,33});border({246,122,626,464},{63,67,68})
- channel_title:="# general";if social_channel==1 {channel_title="# warcraft-i"} else if social_channel==3 {channel_title=fmt.tprintf("@ %s",ladder_text(social_dm_peer[:]))}
+ channel_title:="# general";if social_channel==1 {channel_title="# warcraft-i"} else if social_channel==2 {channel_title="# warcraft-ii"} else if social_channel==3 {channel_title=fmt.tprintf("@ %s",ladder_text(social_dm_peer[:]))}
  label(channel_title,264,135,0,gold)
  if social_is_moderator {box({730,129,126,28},{35,44,54});border({730,129,126,28},gold);label(fmt.tprintf("Reports (%d)",social_report_count),793,134,0,ivory,true)}
  start:=max(0,social_line_count-15)
@@ -363,12 +363,12 @@ social_draw_profile :: proc() {
  box({740,252,170,32},{67,58,40} if social_profile_maps else {32,40,49});border({740,252,170,32},gold);label("Map Rankings",825,259,0,ivory,true)
  if social_profile_guest && !social_profile_local {label("Demo sessions do not have ranked records.",215,290,0,muted)}
 	if !social_profile_history && !social_profile_tournaments && !social_profile_maps {
-		for game in 0..<len(games) {
-			x:=f32(215+game*430);label("WARCRAFT I",x,293,0,gold)
+		for game in 0..<2 {
+			x:=f32(215+game*430);label("WARCRAFT I" if game==0 else "WARCRAFT II",x,293,0,gold)
 			box({x,315,405,26},{35,43,51});label("MODE",x+8,319,0,muted);label("MMR",x+100,319,0,muted);label("W / L / D",x+180,319,0,muted);label("LEAGUE",x+290,319,0,muted)
 			row:=0
 			for &r in social_records[:social_record_count] {
-				if (game==0 && ladder_text(r.game[:])!="warcraft1") {continue}
+				if (game==0 && ladder_text(r.game[:])!="warcraft1") || (game==1 && ladder_text(r.game[:])!="warcraft2") {continue}
 				y:=f32(343+row*32);box({x,y,405,29},{17,25,34} if row%2==0 else {21,29,37});label(ladder_text(r.mode[:]),x+8,y+5,0,ivory);label(fmt.tprintf("%d",r.mmr),x+100,y+5,0,ivory);label(fmt.tprintf("%d/%d/%d",r.wins,r.losses,r.draws),x+180,y+5,0,ivory);league:=ladder_text(r.league[:]);social_rank_badge(league,x+262,y+2,25);label(social_trim(social_tier_name(league,r.tier),14),x+290,y+5,0,ivory);row+=1
 			}
 		}
@@ -390,7 +390,7 @@ social_draw_profile :: proc() {
 			game,mode:=ladder_text(m.game[:]),ladder_text(m.mode[:]);rank_record:=social_match_record(game,mode)
             if ladder_text(m.map_id[:])!="" {for &record in social_map_records {if record.id==ladder_text(m.map_id[:]) && record.game==game && record.mode==mode {ladder_copy(rank_record.league[:],record.league);rank_record.tier=record.tier;break}}}
             league:=ladder_text(rank_record.league[:])
-			label(social_trim(ladder_text(m.date[:]),10),215,y+3,0,ivory);label(fmt.tprintf("%s %s", "Warcraft I",mode),335,y+3,0,ivory);social_rank_badge(league,475,y+1,22);label(social_tier_name(league,rank_record.tier),501,y+3,0,ivory);label(ladder_text(m.result[:]),580,y+3,0,gold if ladder_text(m.result[:])=="Win" else ivory);label(social_trim(ladder_text(m.opponents[:]),32),670,y+3,0,ivory);label(fmt.tprintf("%+d",m.map_mmr_change if ladder_text(m.map_id[:])!="" else m.mmr_change),900,y+3,0,ivory)
+			label(social_trim(ladder_text(m.date[:]),10),215,y+3,0,ivory);label(fmt.tprintf("%s %s", "Warcraft I" if game=="warcraft1" else "Warcraft II",mode),335,y+3,0,ivory);social_rank_badge(league,475,y+1,22);label(social_tier_name(league,rank_record.tier),501,y+3,0,ivory);label(ladder_text(m.result[:]),580,y+3,0,gold if ladder_text(m.result[:])=="Win" else ivory);label(social_trim(ladder_text(m.opponents[:]),32),670,y+3,0,ivory);label(fmt.tprintf("%+d",m.map_mmr_change if ladder_text(m.map_id[:])!="" else m.mmr_change),900,y+3,0,ivory)
             mx,my:f32;_=sdl.GetMouseState(&mx,&my);_=sdl.RenderCoordinatesFromWindow(renderer,mx,my,&mx,&my)
             if ladder_text(m.map_id[:])!="" && contains({210,y,855,25},mx,my) {box({215,614,850,24},{8,14,22});label(fmt.tprintf("%s | Map MMR %+d | Overall %+d",social_trim(ladder_text(m.map_name[:]),60),m.map_mmr_change,m.mmr_change),220,617,0,gold)}
 			if m.replay_available || social_local_replay_path(ladder_text(m.id[:]))!="" {box({985,y+1,72,22},{67,58,40});label("Replay",1021,y+3,0,ivory,true)}
@@ -410,7 +410,7 @@ social_draw_profile :: proc() {
 			t:=&social_tournament_detail
 			label(social_trim(ladder_text(t.name[:]),42),572,306,1,ivory)
 			if social_tournament_selected>=0 && social_tournament_selected<social_tournament_count {social_tournament_medal(social_tournaments[social_tournament_selected].placement,1018,300,38)}
-			label(fmt.tprintf("%s  |  %s  |  %s  |  %s",ladder_text(t.mode[:]),"Round robin" if ladder_text(t.format[:])=="round_robin" else "Single elimination",ladder_text(t.status[:]),"Warcraft I"),572,330,0,gold)
+			label(fmt.tprintf("%s  |  %s  |  %s  |  %s",ladder_text(t.mode[:]),"Round robin" if ladder_text(t.format[:])=="round_robin" else "Single elimination",ladder_text(t.status[:]),"Warcraft I" if ladder_text(t.game_id[:])=="warcraft1" else "Warcraft II"),572,330,0,gold)
 			if social_tournament_selected>=0 && social_tournament_selected<social_tournament_count {event:=&social_tournaments[social_tournament_selected];label(fmt.tprintf("Your team: %s  |  Seed %d  |  %s  |  Record %d-%d",ladder_text(event.team_name[:]),event.seed,ladder_text(event.result[:]),event.wins,event.losses),572,346,0,muted)}
 			for row in 0..<min(8,max(0,t.match_count-social_tournament_match_page*8)) {
 				i:=social_tournament_match_page*8+row;m:=&t.matches[i];y:=f32(378+row*25);box({570,y,480,23},{20,29,38} if row%2==0 else {16,24,33})
@@ -483,7 +483,7 @@ social_click :: proc(x,y: f32,window: ^sdl.Window) {
 		return
 	}
  if contains({730,129,126,28},x,y) && social_is_moderator {social_request("social_reports");return}
- for i in 0..<2 {if contains({52,164+f32(i)*34,174,30},x,y) {social_select_channel(i);return}}
+ for i in 0..<3 {if contains({52,164+f32(i)*34,174,30},x,y) {social_select_channel(i);return}}
  for i in 0..<min(10,social_dm_count) {if contains({52,302+f32(i)*27,174,24},x,y) {social_select_channel(3,ladder_text(social_dms[i][:]));return}}
  for i in 0..<4 {if contains({890+f32(i)*86,122,80,34},x,y) {social_tab=i;social_selected=-1;social_page=0;social_target={};return}}
  count:=social_player_count if social_tab==0 else social_list_counts[social_tab-1]
@@ -530,7 +530,7 @@ social_local_replay_path :: proc(id: string) -> string {
  return ""
 }
 social_launch_replay :: proc(window: ^sdl.Window,path,game: string) {
- if path=="" || game!="warcraft1" {status="Replay is unavailable.";return}
+ if path=="" || (game!="warcraft1" && game!="warcraft2") {status="Replay is unavailable.";return}
  arena_player.Replay_Path=strings.clone(path);arena_player.Replay_Game=strings.clone(game)
  selected=0 if game=="warcraft1" else 1;social_open=false;social_profile_open=false;social_request("social_leave");launch(window)
 }

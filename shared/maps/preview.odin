@@ -18,10 +18,12 @@ Build_Preview :: proc(game: string,width,height,era: int,categories: []u8,entiti
  starts: [8]Entity;priorities: [8]int
  for e in entities {
   if e.x<0 || e.y<0 || e.x>=width || e.y>=height {continue}
-  if e.kind==50 {append(&p.markers,Strategic_Marker{"gold",e.x,e.y,e.owner,e.value});continue}
+  if game=="warcraft1" && e.kind==50 || game=="warcraft2" && e.kind==92 {append(&p.markers,Strategic_Marker{"gold",e.x,e.y,e.owner,e.value});continue}
+  if game=="warcraft2" && (e.kind==93 || e.kind==86 || e.kind==87) {append(&p.markers,Strategic_Marker{"oil",e.x,e.y,e.owner,e.value});continue}
   if e.owner>=8 {continue}
   priority:=1
-  if e.kind==40 || e.kind==41 {priority=3}
+  if game=="warcraft2" && (e.kind==94 || e.kind==95) {priority=4}
+  if game=="warcraft1" && (e.kind==40 || e.kind==41) || game=="warcraft2" && (e.kind==74 || e.kind==75 || e.kind>=88 && e.kind<=91) {priority=3}
   if e.kind==2 || e.kind==3 {priority=2}
   if priority>priorities[e.owner] {priorities[e.owner]=priority;starts[e.owner]=e}
  }

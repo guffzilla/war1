@@ -17,7 +17,7 @@ func tournamentFixture(t *testing.T, mode string, count int) (*authService, stri
 		t.Fatal(err)
 	}
 	a.tournaments = store
-	event := arenaTournament{ID: "event", Name: "Fixture", Game: gameWarcraft1, Mode: mode, Format: "single_elimination", Status: "registration_open", Organizer: "alice", OrganizerName: "alice"}
+	event := arenaTournament{ID: "event", Name: "Fixture", Game: gameWarcraft2, Mode: mode, Format: "single_elimination", Status: "registration_open", Organizer: "alice", OrganizerName: "alice"}
 	users := []string{"alice", "bob", "carol"}
 	for i := 0; i < count; i++ {
 		user := users[i%len(users)]

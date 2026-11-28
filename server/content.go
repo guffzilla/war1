@@ -41,12 +41,45 @@ func (g *gameService) prepareContent() error {
 		log.Printf("map catalog: %s", warning)
 	}
 	g.contentProfile, g.simulationID = info.ContentProfile, info.SimulationID
-	g.maps = info.Maps
+	if g.gameID == gameWarcraft1 {
+		g.maps = info.Maps
+	}
+	if g.gameID == gameWarcraft2 {
+		if len(info.Maps) == 0 || len(info.Maps) > 4096 {
+			return errors.New("Warcraft II worker has no supported map catalog")
+		}
+		g.maps = info.Maps
+		found := false
+		for index, m := range g.maps {
+			if m.Index != index {
+				return errors.New("invalid Warcraft II map catalog")
+			}
+			for army := uint8(0); army <= 1; army++ {
+				count := 0
+				for slot, enabled := range m.slotsForArmy(army) {
+					if enabled {
+						count++
+						if m.Races[slot] > 1 {
+							return errors.New("invalid map race")
+						}
+					}
+				}
+				if !found && count >= 2 {
+					g.settings.Map, g.settings.Army = uint32(index), army
+					found = true
+				}
+			}
+		}
+		if !found {
+			return errors.New("Warcraft II requires a map with at least two player slots")
+		}
+		g.settings.Resources = 0
+	}
 	return nil
 }
 
 func (g *gameService) selectedMap(index uint32) *workerMap {
-	if index < 26 {
+	if g.gameID == gameWarcraft1 && index < 26 {
 		return nil
 	}
 	for i := range g.maps {
@@ -60,6 +93,19 @@ func (g *gameService) selectedMap(index uint32) *workerMap {
 func (g *gameService) validSettings(s settings) bool {
 	if s.Speed > 6 {
 		return false
+	}
+	if g.gameID == gameWarcraft2 {
+		m := g.selectedMap(s.Map)
+		if m == nil || s.Resources > 4 || s.Army > 1 {
+			return false
+		}
+		count := 0
+		for _, enabled := range m.slotsForArmy(s.Army) {
+			if enabled {
+				count++
+			}
+		}
+		return count >= 2
 	}
 	if m := g.selectedMap(s.Map); m != nil {
 		return s.Resources == 0 && s.Army == 0 && m.Format == ".wcamap"

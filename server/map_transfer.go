@@ -25,7 +25,7 @@ type receivedMap struct {
 }
 
 func transferableMap(game, format string) bool {
-	return format == ".wcamap" && ladderGame(game)
+	return format == ".wcamap" && ladderGame(game) || format == ".pud" && game == gameWarcraft2
 }
 
 func (g *gameService) uploadMap(w http.ResponseWriter, r *http.Request) {
@@ -131,8 +131,12 @@ func (g *gameService) uploadMap(w http.ResponseWriter, r *http.Request) {
 		return true
 	}
 	if !supports(0) {
-		problem(w, 409, "map cannot support all occupied player slots")
-		return
+		if g.gameID == gameWarcraft2 && supports(1) {
+			army = 1
+		} else {
+			problem(w, 409, "map cannot support all occupied player slots")
+			return
+		}
 	}
 	index, existing := 0, -1
 	for i, known := range g.maps {

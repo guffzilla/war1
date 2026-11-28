@@ -90,8 +90,8 @@ func TestDemoSharedChatAndAccountIsolation(t *testing.T) {
 	}
 }
 
-func TestDemoJoinsAccountHostedWarcraftIGame(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+func TestDemoJoinsAccountHostedGamesInBothEngines(t *testing.T) {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			a := testSocialService(t)
 			a.serviceKey = "service-secret-01234567890123456789"

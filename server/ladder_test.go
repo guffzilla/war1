@@ -244,7 +244,7 @@ func TestFreeForAllLastSeatCanWin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := ladderMatch{ID: "ffa", GameID: gameWarcraft1, Server: "ranked", Mode: "ffa"}
+	m := ladderMatch{ID: "ffa", GameID: gameWarcraft2, Server: "ranked", Mode: "ffa"}
 	for i := 0; i < 8; i++ {
 		m.Entrants = append(m.Entrants, ladderEntrant{UserID: string(rune('a' + i)), Team: i})
 	}
@@ -254,16 +254,16 @@ func TestFreeForAllLastSeatCanWin(t *testing.T) {
 	if _, err = s.finish(m.ID, m.Server, 7); err != nil {
 		t.Fatal(err)
 	}
-	if got := s.standingMode(gameWarcraft1, "ffa", "h"); got.Wins != 1 {
+	if got := s.standingMode(gameWarcraft2, "ffa", "h"); got.Wins != 1 {
 		t.Fatal(got)
 	}
-	if got := s.standingMode(gameWarcraft1, "ffa", "a"); got.Losses != 1 {
+	if got := s.standingMode(gameWarcraft2, "ffa", "a"); got.Losses != 1 {
 		t.Fatal(got)
 	}
 }
 
 func TestPartyQueuesTogetherAndCannotSplit(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		for i, mode := range []string{"2v2", "3v3", "4v4"} {
 			t.Run(game+"/"+mode, func(t *testing.T) { testPartyQueuesTogether(t, game, mode, i+2) })
 		}

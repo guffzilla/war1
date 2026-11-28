@@ -789,8 +789,12 @@ func (g *gameService) command(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for _, o := range in.Orders {
-			if o.Command < 1 || o.Command > 15 || o.Flags > 255 {
+			if o.Command < 1 || o.Command > 15 && !(g.gameID == gameWarcraft2 && (o.Command >= 16 && o.Command <= 19)) || o.Flags > 255 {
 				problem(w, 400, "invalid command")
+				return
+			}
+			if g.gameID == gameWarcraft2 && (o.Command > 19 || o.Command != 9 && o.Flags != 0 || o.Command == 9 && (o.Flags == 0 || o.Flags > 17)) {
+				problem(w, 400, "unsupported Warcraft II command or flags")
 				return
 			}
 		}
@@ -1098,7 +1102,7 @@ func runGame(ctx context.Context, args []string) error {
 	idleExit := f.Duration("idle-exit", 0, "stop a local LAN gateway after this duration with no active participants")
 	addr, cert, key := commonFlags(f, "127.0.0.1:4283")
 	online := f.Bool("online", false, "require account tickets")
-	requestedGame := f.String("game", gameWarcraft1, "Arena game: warcraft1")
+	requestedGame := f.String("game", gameWarcraft1, "Arena game: warcraft1 or warcraft2")
 	id := f.String("id", "local", "unique server identifier / ticket audience")
 	name := f.String("name", "War1 Arena", "display name")
 	auth := f.String("auth-url", "https://localhost:4282", "authentication service URL")
@@ -1107,7 +1111,7 @@ func runGame(ctx context.Context, args []string) error {
 	discovery := f.String("discovery", "", "optional offline UDP discovery listen address (e.g. :4284)")
 	advertise := f.String("advertise", "", "HTTP(S) URL advertised to LAN clients")
 	directory := f.String("directory", "", "optional Arena game directory HTTPS origin")
-	replayDirectory := f.String("replay-dir", defaultReplayDirectory(), "record shared .wca1 files here; empty disables recording")
+	replayDirectory := f.String("replay-dir", defaultReplayDirectory(), "record shared .wca1/.wca2 files here; empty disables recording")
 	publicURL := f.String("public-url", "", "public HTTPS origin of this game gateway")
 	ranked := f.Bool("ranked", false, "dedicate this account gateway to automatically matched ranked 1v1 games")
 	lanHTTP := f.Bool("lan-http", false, "allow plaintext HTTP for offline LAN only")

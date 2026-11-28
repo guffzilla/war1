@@ -2,6 +2,8 @@
 
 Current assessment: **2026-11-05**. See [project status](PROJECT_STATUS.md) and [audit results](AUDIT.md) for implementation status, current failures and verification limits. Dated sections below retain their original scope.
 
+Open **Tournaments** from the launcher. Registered accounts can organize Warcraft I or Warcraft II events in 1v1, 2v2, 3v3, or 4v4 mode. Formats are single elimination and round robin.
+
 Team events use captain-created rosters. A player can create an open team, or select an incomplete roster and join it. Each player checks in individually; the organizer can start once at least two full teams have checked in. The event screen lists team names, members, roster capacity, check-in state, seed, and rank badge. Team seed rating is the average of the members' saved MMR in that game's selected ladder mode.
 
 While registration is open, the organizer or an Arena moderator can remove a player from a roster or drop a whole team. Remaining players must check in again after a roster change. During an active bracket, the organizer or moderator can disqualify a team from its current match; the opponent advances by forfeit. These actions are recorded in the tournament's private moderation audit.

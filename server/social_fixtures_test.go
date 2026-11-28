@@ -54,7 +54,7 @@ func TestSocialTestPlayersAreIsolatedAndInteractive(t *testing.T) {
 		Test    bool           `json:"test"`
 		Records []socialRecord `json:"records"`
 	}
-	if json.Unmarshal(w.Body.Bytes(), &profile) != nil || !profile.Test || len(profile.Records) != 5 || profile.Records[0].Games == 0 {
+	if json.Unmarshal(w.Body.Bytes(), &profile) != nil || !profile.Test || len(profile.Records) != 10 || profile.Records[0].Games == 0 {
 		t.Fatal("sample profile", w.Body.String())
 	}
 	w = ladderCall(t, a.socialRelation, "POST", "/", "alice", map[string]string{"name": "test_mage", "action": "friend"}, false)

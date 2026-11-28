@@ -67,7 +67,7 @@ tournament_request :: proc(op: string,id: string="",match_id: string="",winner: 
 	if !account_start() { return }
 	request := struct {op,auth,name,game_id,mode,tournament_id,tournament_format,match_id,winner,team_id,tournament_reason: string}{
 		op,account_auth,member_name if member_name!="" else string(tournament_name[:tournament_name_len]),
-		"warcraft1",TOURNAMENT_MODES[tournament_mode],id,"round_robin" if tournament_format==1 else "single_elimination",match_id,winner,team_id,reason,
+		"warcraft1" if tournament_game==0 else "warcraft2",TOURNAMENT_MODES[tournament_mode],id,"round_robin" if tournament_format==1 else "single_elimination",match_id,winner,team_id,reason,
 	}
 	bytes,err:=json.marshal(request)
 	if err!=nil {status="Could not encode tournament request.";return}
@@ -151,7 +151,7 @@ tournament_dropdown_rect :: proc(which:int) -> sdl.FRect {
  switch which {case 1:return TOURNAMENT_GAME;case 2:return TOURNAMENT_MODE;case 3:return TOURNAMENT_FORMAT;case 4:return TOURNAMENT_MEMBER};return {}
 }
 tournament_dropdown_count :: proc(which:int) -> int {
- switch which {case 1:return 1;case 2:return len(TOURNAMENT_MODES);case 3:return 2
+ switch which {case 1:return 2;case 2:return len(TOURNAMENT_MODES);case 3:return 2
  case 4:if tournament_selected>=0 && tournament_selected<tournament_count {t:=&tournament_items[tournament_selected];if tournament_team_selected>=0 && tournament_team_selected<t.entrant_count {return t.entrants[tournament_team_selected].member_count}}
  };return 0
 }
@@ -160,7 +160,7 @@ tournament_dropdown_value :: proc(which:int) -> int {
 }
 tournament_dropdown_label :: proc(which,row:int) -> string {
  switch which {
- case 1:return "Warcraft I"
+ case 1:return "Warcraft I" if row==0 else "Warcraft II"
  case 2:if row>=0 && row<len(TOURNAMENT_MODES) {return TOURNAMENT_MODES[row]}
  case 3:return "Single Elimination" if row==0 else "Round Robin"
  case 4:if row>=0 && row<tournament_dropdown_count(4) {return ladder_text(tournament_items[tournament_selected].entrants[tournament_team_selected].members[row].name[:])}
@@ -270,7 +270,7 @@ tournament_draw :: proc() {
  if tournament_count>0 {
   t:=&tournament_items[tournament_selected];can_manage:=tournament_can_manage(t);is_open:=ladder_text(t.status[:])=="registration_open"
   warcraft_fit(ladder_text(t.name[:]),{398,125,822,34},gold,font=2)
-  warcraft_fit(fmt.tprintf("%s  /  %s  /  %s  /  %s","Warcraft I",ladder_text(t.mode[:]),"Round Robin" if ladder_text(t.format[:])=="round_robin" else "Single Elimination",tournament_status_text(ladder_text(t.status[:]))),{398,164,822,23})
+  warcraft_fit(fmt.tprintf("%s  /  %s  /  %s  /  %s","Warcraft I" if ladder_text(t.game_id[:])=="warcraft1" else "Warcraft II",ladder_text(t.mode[:]),"Round Robin" if ladder_text(t.format[:])=="round_robin" else "Single Elimination",tournament_status_text(ladder_text(t.status[:]))),{398,164,822,23})
   warcraft_fit(fmt.tprintf("Organizer: %s    Teams: %d",ladder_text(t.organizer[:]),t.entrant_count),{398,190,660,22},muted)
   if can_manage && is_open {warcraft_button(TOURNAMENT_START,"Start Event",enabled=!account_busy)}
   box({398,214,822,1},{95,77,47});box({710,228,1,270},{58,51,39})

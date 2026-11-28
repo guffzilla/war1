@@ -15,7 +15,7 @@ try {
 } finally { Pop-Location }
 Push-Location $PSScriptRoot
 try {
-    & $odinCompiler run maintenance/arena_state -- games/warcraft1
+    & $odinCompiler run maintenance/arena_state -- games/warcraft1 games/warcraft2
     if ($LASTEXITCODE -ne 0) { throw 'Game state generation failed.' }
     $arenaOptimization = if ($Debug) { '-o:none' } else { '-o:speed' }
     & $odinCompiler build arena '-out:Warcraft Arena.exe' -subsystem:windows $arenaOptimization
@@ -29,4 +29,4 @@ try {
         }
     }
 } finally { Pop-Location }
-Write-Host 'Built Warcraft Arena.exe. Includes the Warcraft I engine.'
+Write-Host 'Built Warcraft Arena.exe. Both game engines are linked into this executable.'

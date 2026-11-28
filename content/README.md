@@ -88,3 +88,11 @@ ID. That protection is bookkeeping, not a compatibility test or approval.
 
 No publisher entitlement verification or rights clearance is implemented here.
 See [SOURCE-PROVENANCE.md](../SOURCE-PROVENANCE.md) for the release review.
+
+## Warcraft II distinction
+
+This profile and the W1 first-run scanner do not certify W2 content. W2 currently
+uses its own installed rule files plus generated local terrain/unit metadata,
+with a separate worker simulation fingerprint. Its automatic installation/runtime
+preparation is unfinished; see [arena/README.md](../arena/README.md). Neither game
+implements publisher entitlement verification or Classic-only data support here.

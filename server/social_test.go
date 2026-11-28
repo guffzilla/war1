@@ -156,7 +156,7 @@ func TestSocialFriendsBiosAndProfilesPersist(t *testing.T) {
 		Friend        bool
 		Records       []struct{ Game, Mode string }
 	}
-	if err := json.Unmarshal(w.body, &profile); err != nil || profile.Bio != "Ready for battle" || !profile.Friend || len(profile.Records) != 5 {
+	if err := json.Unmarshal(w.body, &profile); err != nil || profile.Bio != "Ready for battle" || !profile.Friend || len(profile.Records) != 10 {
 		t.Fatal(w.code, string(w.body), err)
 	}
 	loaded, err := newSocialState(a.social.path)
@@ -175,7 +175,7 @@ func TestSocialProfileReportsPlacedLadderPosition(t *testing.T) {
 	a := testSocialService(t)
 	for i := 0; i < 5; i++ {
 		id := string(rune('a' + i))
-		if err := a.ladder.register(ladderMatch{ID: id, GameID: gameWarcraft1, Server: "ranked", Players: [2]string{"alice", "bob"}}); err != nil {
+		if err := a.ladder.register(ladderMatch{ID: id, GameID: gameWarcraft2, Server: "ranked", Players: [2]string{"alice", "bob"}}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := a.ladder.finish(id, "ranked", 0); err != nil {
@@ -193,7 +193,7 @@ func TestSocialProfileReportsPlacedLadderPosition(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range result.Records {
-		if r.Game == gameWarcraft1 && r.Mode == "1v1" {
+		if r.Game == gameWarcraft2 && r.Mode == "1v1" {
 			if r.Rank != 1 || r.Wins != 5 {
 				t.Fatal("incorrect ladder rank", r)
 			}

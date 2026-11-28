@@ -6,7 +6,7 @@ import (
 )
 
 func TestMatchChatAudiencePrivacy(t *testing.T) {
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		t.Run(game, func(t *testing.T) {
 			g := recoveryGame(game)
 			g.running = true

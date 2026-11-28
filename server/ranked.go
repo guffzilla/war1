@@ -37,10 +37,27 @@ func (g *gameService) rankedMap(size int) (uint32, uint8, [8]int, bool) {
 	if size < 2 || size > 8 {
 		return 0, 0, seats, false
 	}
-	for i := 0; i < size; i++ {
-		seats[i] = i
+	if g.gameID != gameWarcraft2 {
+		for i := 0; i < size; i++ {
+			seats[i] = i
+		}
+		return g.settings.Map, g.settings.Army, seats, true
 	}
-	return g.settings.Map, g.settings.Army, seats, true
+	for _, m := range g.maps {
+		for army := uint8(0); army <= 1; army++ {
+			n := 0
+			for slot, allowed := range m.slotsForArmy(army) {
+				if allowed {
+					seats[n] = slot
+					n++
+					if n == size {
+						return uint32(m.Index), army, seats, true
+					}
+				}
+			}
+		}
+	}
+	return 0, 0, seats, false
 }
 
 func (g *gameService) rankedMapPool() []rankedMapOption {

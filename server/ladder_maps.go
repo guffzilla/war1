@@ -246,7 +246,7 @@ func (s *ladderStore) mapProfile(user string) []socialMapRecord {
 	out := []socialMapRecord{}
 	scopes := map[string]int{}
 	for _, v := range s.data.MapStandings {
-		if !ladderGame(v.GameID) || v.UserID != user || v.Games == 0 {
+		if v.UserID != user || v.Games == 0 {
 			continue
 		}
 		league, tier := ladderLeague(v)

@@ -8,6 +8,7 @@ import "core:encoding/json"
 import network "../shared/network"
 import sdl "vendor:sdl3"
 import warcraft1 "../games/warcraft1"
+import warcraft2 "../games/warcraft2"
 import transition "../shared/transition"
 
 arena_window: ^sdl.Window
@@ -19,6 +20,7 @@ game_quit_requested:bool
 // are released between screens; no game client process or window is spawned.
 run_game :: proc(index: int,editor: bool=false,map_path: string="") -> (play_path: string) {
  defer transition.Clear()
+ if index==1 && !war2_installation_ensure() {return}
  game:=games[index]
  if err:=os.change_directory(game.working_directory);err!=nil {
   status=fmt.aprintf("Could not open the game's runtime folder: %s",game.working_directory);return
@@ -37,7 +39,8 @@ run_game :: proc(index: int,editor: bool=false,map_path: string="") -> (play_pat
  arguments:=make([dynamic]string);defer delete(arguments)
  append(&arguments,original_args[0]);append(&arguments,..game.arguments)
  if map_path!="" && !editor {
-  append(&arguments,fmt.tprintf("--arena-map=%s",map_path))
+  if index==0 {append(&arguments,fmt.tprintf("--arena-map=%s",map_path))}
+  else {append(&arguments,"--map",map_path)}
  }
  os.args=arguments[:];defer {os.args=original_args}
 
@@ -51,11 +54,14 @@ run_game :: proc(index: int,editor: bool=false,map_path: string="") -> (play_pat
  context.allocator=mem.tracking_allocator(&tracker)
  if editor {
   error: string
-  play_path,error=warcraft1.Run_Editor(arena_window,map_path)
+  if index==0 {play_path,error=warcraft1.Run_Editor(arena_window,map_path)} else {play_path,error=warcraft2.Run_Editor(arena_window,map_path)}
   if error!="" {status=error}
- } else {
+ } else if index==0 {
   warcraft1.Run(arena_window)
   if warcraft1.last_startup_error!="" {status=fmt.aprintf("%s",warcraft1.last_startup_error)}
+ } else {
+  error:=warcraft2.Run(arena_window,&game_quit_requested)
+  if error!="" {status=fmt.aprintf("%s",error)}
  }
  // Clone any returned status before releasing game-owned storage.
  context.allocator=backing
@@ -73,6 +79,17 @@ main :: proc() {
  for argument in os.args[1:] {if argument=="--server-worker" {
   worker_game:=network.WARCRAFT1
   for option in os.args[1:] {if strings.has_prefix(option,"--worker-game=") {worker_game=option[len("--worker-game="):]}}
+  if worker_game==network.WARCRAFT2 {
+   load_games()
+   if os.change_directory(games[1].working_directory)!=nil {
+    fmt.println("@arena {\"ok\":false,\"error\":\"Warcraft II runtime folder is missing.\"}");return
+   }
+   // Configured defaults precede gateway overrides, matching client data.
+   worker_arguments:=make([dynamic]string)
+   append(&worker_arguments,os.args[0]);append(&worker_arguments,..games[1].arguments)
+   append(&worker_arguments,..os.args[1:]);os.args=worker_arguments[:]
+   warcraft2.Run_Server_Worker();return
+  }
   if worker_game!=network.WARCRAFT1 {
    data,_:=json.marshal(struct {ok: bool,error,game_id: string,protocol: int}{false,"Unknown worker game.",worker_game,network.PROTOCOL},allocator=context.temp_allocator)
    fmt.printf("@arena %s\n",string(data));return

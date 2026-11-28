@@ -5,6 +5,7 @@ Current assessment: **2026-11-05**. See [project status](PROJECT_STATUS.md) and 
 | Game | Shareable extension |
 |---|---|
 | Warcraft I | `.wca1` |
+| Warcraft II | `.wca2` |
 
 ## Record, play and share
 
@@ -32,9 +33,17 @@ configuration directory (`%APPDATA%` on Windows). `WRA_REPLAY_DIR` overrides it
 for clients and local hosting. Dedicated gateways can set `-replay-dir`; an
 empty value disables recording.
 
+Files contain match state, public player names/chat, tile identifiers and sound
+events. They contain no account credentials, allied/private observer chat, art,
+fonts or audio files. The recipient needs the Arena client and compatible local
+game content. Game, protocol, content profile and simulation identity are checked
+before opening. Warcraft II identifies simulation rules separately from its map library and
+resolves the selected map by content ID. Playback after a rule/build update is
+not guaranteed; the matching map must remain available locally.
+
 ## Playback controls
 
-Warcraft I use the same controls:
+Both games use the same controls:
 
 | Control | Action |
 |---|---|
@@ -81,7 +90,7 @@ logged. The current recording cap is 1 GiB. Limited/interrupted matches can have
 only a recorded prefix, without a final victory/defeat result.
 
 Active recordings have a `.part` suffix. They are flushed, closed and renamed
-to `.wca1` when recording ends. The browser lists finalized files only.
+to `.wca1`/`.wca2` when recording ends. The browser lists finalized files only.
 Abrupt process termination can leave an incomplete `.part` file.
 
 ## Build evidence
@@ -99,7 +108,7 @@ transfer testing remain release checks.
   session and a completed, non-void hosted match. It returns the recorded gateway
   URL and a one-minute ticket scoped to that gateway and match.
 - The same path on the game gateway redeems that one-use ticket and streams a
-  finalized `.wca1` file from its configured replay directory. User input
+  finalized `.wca1`/`.wca2` file from its configured replay directory. User input
   never supplies filesystem paths. Binary responses bypass the JSON buffering
   middleware and refresh their write deadline as data is sent.
 - The helper limits downloads to five minutes and 1 GiB, rejects redirects and

@@ -17,14 +17,13 @@ fast_terrain_drags_remain_continuous :: proc(t: ^testing.T) {
 }
 
 @(test)
-flood_fill_terrain_class_and_connectivity :: proc(t: ^testing.T) {
- d:=maps.Document{width=16,height=16,game_id="warcraft1",tiles=make([]u16,256),flags=make([]u16,256)}
+flood_fill_connectivity_and_native_variants :: proc(t: ^testing.T) {
+ d:=maps.Document{width=16,height=16,game_id="warcraft2",tiles=make([]u16,256),flags=make([]u16,256)}
  defer {delete(d.tiles);delete(d.flags)}
- for &tile,i in d.tiles {tile=32;d.flags[i]=1}
+ for &tile in d.tiles {tile=32}
  d.tiles[1*16+1]=16;d.tiles[1*16+2]=17;d.tiles[2*16+2]=18;d.tiles[3*16+3]=19
- d.flags[17]=0;d.flags[18]=0;d.flags[34]=0;d.flags[51]=0
  points:=terrain_flood(&d,1,1,false)
- testing.expect(t,len(points)==3,"Fill must include connected tiles of the same terrain class without crossing diagonal gaps")
+ testing.expect(t,len(points)==3,"Fill must include randomized variants of the same CV4 group without crossing diagonal gaps")
  mirrored:=terrain_flood(&d,1,1,true)
  testing.expect(t,len(mirrored)==6 && mirrored[3].x==14,"Mirroring must reproduce the connected area on the opposite side")
  rectangle:=terrain_rectangle(&d,{3,4},{1,2},false)

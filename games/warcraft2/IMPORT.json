@@ -1,0 +1,159 @@
+{
+  "source_project": "war2arena",
+  "source_revision": "1a85ed295e245c227919348f71a47f2f7d851e30",
+  "note": "Odin source files only; originals left in their source checkout. Hashes record actual imported files, including any working changes. No assets or analysis data copied.",
+  "files": [
+    {
+      "file": "ai.odin",
+      "sha256": "338c9f06b0ccf67143272b0ff6d440bf31bab2d7fd77f84a852c47357174773f"
+    },
+    {
+      "file": "ai_economy.odin",
+      "sha256": "c9e1351ea07447415e2ff16ba822af68916669a47b61e43a6d402691c7e901ee"
+    },
+    {
+      "file": "audio.odin",
+      "sha256": "f1891004a722cd05811e6233528e3774dd35bf63034cb1b53d79438002222e55"
+    },
+    {
+      "file": "building_card_data.odin",
+      "sha256": "ed7ffc50e2d139a5f8fcd6aee83f21c31c2b19638a93fc940de60a61707818ec"
+    },
+    {
+      "file": "building_command_verification.odin",
+      "sha256": "41416e53277f7c730cabf41d9c0468c62fe89caf5bf5c2c88d49ba94bf9abbc5"
+    },
+    {
+      "file": "building_commands.odin",
+      "sha256": "b4258a1945a0d7afef990c4a3865a0df468bac0442dc6d4434393f74d7f07754"
+    },
+    {
+      "file": "campaign.odin",
+      "sha256": "b0b0c490353ad7c421c36ac9fe9f4042e58dbff0697edeac8d6deceee6115536"
+    },
+    {
+      "file": "combat.odin",
+      "sha256": "bc45fece071e55f99c027632dbaec14e66e0b14b2aa262957b49e4976baa3e12"
+    },
+    {
+      "file": "construction.odin",
+      "sha256": "09c32138c04f38e494e313cb4cf205f3d7ad0ab3b14e8d1b18471271f877bc80"
+    },
+    {
+      "file": "frontend.odin",
+      "sha256": "ed2ce192cabf703690c4ee2c47daf4744f0114ca38ce5ada894d43be2cf3cc1d"
+    },
+    {
+      "file": "game_menu.odin",
+      "sha256": "563f22c7a65065f28665bd612fb8d217baa7769b43930d6cfe232145b3354f76"
+    },
+    {
+      "file": "game_menu_verification.odin",
+      "sha256": "2ff7fef6bb1e1294799803d8bc2635cf02a7b675186ac9a51c4b5198334f60b8"
+    },
+    {
+      "file": "game_settings.odin",
+      "sha256": "634100ff56f7246697f3e2e810cf909a11574f43a9c7d5e479a0d7173dbdeae5"
+    },
+    {
+      "file": "harvest.odin",
+      "sha256": "fd4ee52118505835210ae4e589ebf9c1292579d7c40e8364618df87885062219"
+    },
+    {
+      "file": "hud.odin",
+      "sha256": "709cb877239e2bd066f5f8aa00bf2482311fc7359db1281fe7e96b64cf494bf1"
+    },
+    {
+      "file": "hud_build_menu.odin",
+      "sha256": "7e3281053cf964ea58948b92df7832f68b1a044c168b336d5481b62c39191e19"
+    },
+    {
+      "file": "hud_build_verification.odin",
+      "sha256": "d61ff990c951babc074251a834dcddd130e867c1562976ef5486185c4da24c65"
+    },
+    {
+      "file": "hud_command_verification.odin",
+      "sha256": "da9ce317a9eee37980c2c20069e131b9628abf4b8a0b15ffced45ba246c383ca"
+    },
+    {
+      "file": "hud_commands.odin",
+      "sha256": "ec08b71d4b6922e52b33e655886cff871a3fff9c1cebdd7e7b1d352b98c3eff7"
+    },
+    {
+      "file": "hud_portraits.odin",
+      "sha256": "991926c9a66a526c7c8a056ad191bec4f1bbc7e77b0b69434ff38a72398372db"
+    },
+    {
+      "file": "main.odin",
+      "sha256": "7f995204085c7677e581c192d61852b2db204c5a2c7201fffa9eedd8f238a5f9"
+    },
+    {
+      "file": "motion_order.odin",
+      "sha256": "753b07cd1e61c336c92fec2100d4a50e48eb60da888503b1c9d1ca999f1d308c"
+    },
+    {
+      "file": "native_callbacks.odin",
+      "sha256": "0097ec9999519ca4bad9968a20d952154cfc40e16c542a52445cf8e85de5a6c0"
+    },
+    {
+      "file": "native_distance.odin",
+      "sha256": "b0bf8f0890aa6d8b385e59cbecb7ee1a01510bcf29b9eb10fd93ffc6eda6b23f"
+    },
+    {
+      "file": "native_motion.odin",
+      "sha256": "5a66bdfcfbe4771c4cd4af93daa536a6775a17e500152230ebd7dd2400b9420e"
+    },
+    {
+      "file": "native_rng.odin",
+      "sha256": "13d34137f71bc2d871366b2513f08dd848a5e7f000e6abea0aa96d5fa1902d8f"
+    },
+    {
+      "file": "native_verification.odin",
+      "sha256": "de7ba07097ab05ba9baf509409d1f39f28664beaa74e1d2caa9fbc83e1c5db03"
+    },
+    {
+      "file": "production.odin",
+      "sha256": "9e6dacfa980e52cb7a43d520d4785db596a305cf5334970d4ec220a7a9e1e73a"
+    },
+    {
+      "file": "pud.odin",
+      "sha256": "b2afa471fe6dddc6212afe0a941f9c7fd574af7f32dbe65b96d10caabdee9ba6"
+    },
+    {
+      "file": "research.odin",
+      "sha256": "1e87d1b64cdc874f59e6e300dbdf89cf86d4c1cbb51861fd3178568be9c2d0e6"
+    },
+    {
+      "file": "savegame.odin",
+      "sha256": "f5bcf61a5c7a075dcd1a57784625b185a50e25dfcb830d4d0f29539f24f1ece2"
+    },
+    {
+      "file": "selection.odin",
+      "sha256": "bba4b890d7da83c0456b6c3d1c944a782130f41c46569509f0e334db7aea8def"
+    },
+    {
+      "file": "sound_registry.odin",
+      "sha256": "03a3d2df37e334b3a1e703b1d9bd0200742adc18f8915c53f7c7146917a6e72e"
+    },
+    {
+      "file": "spells.odin",
+      "sha256": "e097816ebe8da74a03b5dd5a850de502324253b773c9a940b0f8d20cc75c09fe"
+    },
+    {
+      "file": "units.odin",
+      "sha256": "bfaff1c3e1f05a5874f59d01d2132d1dd1c5de1e08cda343636bd56abb63a584"
+    },
+    {
+      "file": "visibility.odin",
+      "sha256": "05d583f0d660635e8182570fa76a58a352d89afc96f813af544dd715344c9e7a"
+    },
+    {
+      "file": "worker_command_verification.odin",
+      "sha256": "ea5034e30177a1967f6bb4240790f57eeb6ae557cf4a0bf82b191b3311f5cdb0"
+    },
+    {
+      "file": "worker_commands.odin",
+      "sha256": "7bc82827e4c78556ba4f63b5e699002da6857b40dc35066c0cf0e8de5384f3db"
+    }
+  ]
+}

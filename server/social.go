@@ -311,7 +311,7 @@ func (a *authService) socialRoom(w http.ResponseWriter, r *http.Request) {
 	if channel == "" {
 		channel = "general"
 	}
-	if channel != "general" && channel != "warcraft1" && channel != "dm" {
+	if channel != "general" && channel != "warcraft1" && channel != "warcraft2" && channel != "dm" {
 		problem(w, 400, "unknown chat channel")
 		return
 	}
@@ -453,7 +453,7 @@ func (a *authService) socialMessage(w http.ResponseWriter, r *http.Request) {
 	if in.Channel == "" {
 		in.Channel = "general"
 	}
-	if in.Channel != "general" && in.Channel != "warcraft1" {
+	if in.Channel != "general" && in.Channel != "warcraft1" && in.Channel != "warcraft2" {
 		problem(w, 400, "unknown chat channel")
 		return
 	}
@@ -659,7 +659,7 @@ func (a *authService) socialProfileView(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	records := []socialRecord{}
-	for _, game := range []string{gameWarcraft1} {
+	for _, game := range []string{gameWarcraft1, gameWarcraft2} {
 		if !target.Guest || target.Local {
 			for _, mode := range []string{"1v1", "2v2", "3v3", "4v4", "ffa"} {
 				v := a.ladder.standingMode(game, mode, target.ID)
@@ -711,9 +711,6 @@ func tournamentHistoryForProfile(store *tournamentStore, userID string) []social
 	}
 	history := make([]socialTournamentSummary, 0, 20)
 	for _, t := range store.data.Tournaments {
-		if !ladderGame(t.Game) {
-			continue
-		}
 		var team *tournamentEntrant
 		for i := range t.Entrants {
 			for _, member := range t.Entrants[i].Members {
